@@ -4,12 +4,19 @@
         "build": {
             "inputs": [
                 "$TURBO_DEFAULT$",
+                "!dependencies/**",
                 "!**/*.md",
                 "!**/LICENSE",
                 "!programs/**/tests/**",
                 "!libs/**/tests/**"
             ],
-            "outputs": ["target/deploy/*.so", "target/idl/**", "target/types/**"]
+            "outputs": [
+                "target/deploy/*.so",
+                "target/localnet/deploy/*.so",
+                "target/idl/**",
+                "target/types/**"
+            ],
+            "dependsOn": ["vendor"]
         }
     }
 }

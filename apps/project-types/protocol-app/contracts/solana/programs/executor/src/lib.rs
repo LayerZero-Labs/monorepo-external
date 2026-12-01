@@ -9,14 +9,11 @@ use errors::*;
 use events::*;
 use instructions::*;
 use options_codec::*;
-use solana_helper::program_id_from_env;
+use program_id::declare_program_id;
 use state::*;
 use worker_interface::QuoteExecutorParams;
 
-declare_id!(Pubkey::new_from_array(program_id_from_env!(
-    "EXECUTOR_ID",
-    "6doghB248px58JSSwG4qejQ46kFMW4AMj7vzJnWZHNZn"
-)));
+declare_program_id!("EXECUTOR_ID", "6doghB248px58JSSwG4qejQ46kFMW4AMj7vzJnWZHNZn");
 
 const EXECUTOR_CONFIG_SEED: &[u8] = b"ExecutorConfig";
 

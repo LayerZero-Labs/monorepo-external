@@ -17,5 +17,5 @@ default = []
 
 [dependencies]
 anchor-lang = "0.29.0"
-solana-helper = "0.1.0"
+program-id = { path = "../../dependencies/program-id-solana-contracts/lib" }
 messagelib-helper = { path = "../../libs/messagelib-helper" }

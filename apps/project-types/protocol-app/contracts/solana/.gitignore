@@ -3,3 +3,5 @@ target/
 !target/idl/
 .anchor
 test-ledger
+!/dependencies/
+!/default-solana-keys/

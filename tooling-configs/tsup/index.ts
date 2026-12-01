@@ -1,8 +1,7 @@
 import { execSync } from 'node:child_process';
 import type { Options } from 'tsup';
 
-const isStringArray = (values: readonly unknown[]): values is string[] =>
-    values.every((value) => typeof value === 'string');
+import { entryPointSortPlugin } from './entry-point-sort-plugin';
 
 const baseConfig: Partial<Options> = {
     entry: ['src/**/*.ts', 'src/**/*.tsx', '!**/*.{test,spec}.{ts,tsx}'],
@@ -22,10 +21,8 @@ const baseConfig: Partial<Options> = {
     shims: true,
     esbuildOptions(opts) {
         opts.chunkNames = '[hash]';
-        if (Array.isArray(opts.entryPoints) && isStringArray(opts.entryPoints)) {
-            opts.entryPoints = opts.entryPoints.toSorted();
-        }
     },
+    esbuildPlugins: [entryPointSortPlugin],
 };
 
 export const createPackageTsupConfig = (options: Partial<Options> = {}): Partial<Options> => ({

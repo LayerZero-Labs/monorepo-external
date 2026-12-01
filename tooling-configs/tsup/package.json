@@ -16,12 +16,14 @@
     "scripts": {
         "build": "tsup ./index.ts && tsc --emitDeclarationOnly --declaration --declarationMap",
         "clean": "rm -rf dist",
-        "lint": "eslint . --max-warnings 0 || (eslint . --fix --max-warnings 0 && false)"
+        "lint": "eslint . --max-warnings 0 || (eslint . --fix --max-warnings 0 && false)",
+        "test": "vitest --run"
     },
     "devDependencies": {
         "@layerzerolabs/typescript-configuration": "workspace:*",
         "tsup": "catalog:",
-        "typescript": "catalog:"
+        "typescript": "catalog:",
+        "vitest": "catalog:"
     },
     "publishConfig": {
         "access": "public",

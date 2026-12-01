@@ -7,14 +7,11 @@ use anchor_lang::prelude::*;
 use errors::*;
 use events::*;
 use instructions::*;
-use solana_helper::program_id_from_env;
+use program_id::declare_program_id;
 use state::*;
 use worker_interface::QuoteDvnParams;
 
-declare_id!(Pubkey::new_from_array(program_id_from_env!(
-    "DVN_ID",
-    "HtEYV4xB4wvsj5fgTkcfuChYpvGYzgzwvNhgDZQNh7wW"
-)));
+declare_program_id!("DVN_ID", "HtEYV4xB4wvsj5fgTkcfuChYpvGYzgzwvNhgDZQNh7wW");
 
 pub const DVN_CONFIG_SEED: &[u8] = b"DvnConfig";
 pub const EXECUTE_HASH_SEED: &[u8] = b"ExecuteHash";

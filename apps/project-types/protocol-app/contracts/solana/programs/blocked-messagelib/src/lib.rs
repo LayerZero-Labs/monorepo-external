@@ -1,11 +1,8 @@
 use anchor_lang::prelude::*;
 use messagelib_helper::messagelib_interface::Version;
-use solana_helper::program_id_from_env;
+use program_id::declare_program_id;
 
-declare_id!(Pubkey::new_from_array(program_id_from_env!(
-    "BLOCKED_MESSAGELIB_ID",
-    "2XrYqmhBMPJgDsb4SVbjV1PnJBprurd5bzRCkHwiFCJB"
-)));
+declare_program_id!("BLOCKED_MESSAGELIB_ID", "2XrYqmhBMPJgDsb4SVbjV1PnJBprurd5bzRCkHwiFCJB");
 
 #[program]
 pub mod blocked_messagelib {

@@ -5,13 +5,10 @@ pub mod state;
 
 use errors::*;
 use instructions::*;
-use solana_helper::program_id_from_env;
+use program_id::declare_program_id;
 pub use state::*;
 
-declare_id!(Pubkey::new_from_array(program_id_from_env!(
-    "PRICEFEED_ID",
-    "8ahPGPjEbpgGaZx2NV1iG5Shj7TDwvsjkEDcGWjt94TP"
-)));
+declare_program_id!("PRICEFEED_ID", "8ahPGPjEbpgGaZx2NV1iG5Shj7TDwvsjkEDcGWjt94TP");
 
 pub const PRICE_FEED_SEED: &[u8] = b"PriceFeed";
 pub const PRICE_SEED: &[u8] = b"Price";

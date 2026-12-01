@@ -487,7 +487,7 @@ version = "0.1.0"
 dependencies = [
  "anchor-lang",
  "messagelib-helper",
- "solana-helper",
+ "program-id",
 ]
 
 [[package]]
@@ -883,8 +883,8 @@ dependencies = [
  "anchor-lang",
  "messagelib-helper",
  "pricefeed",
+ "program-id",
  "secp256k1",
- "solana-helper",
  "uln",
  "utils",
  "worker-interface",
@@ -938,7 +938,7 @@ dependencies = [
  "anchor-lang",
  "cpi-helper",
  "messagelib-interface",
- "solana-helper",
+ "program-id",
  "solana-program",
  "utils",
 ]
@@ -963,7 +963,7 @@ dependencies = [
  "anchor-lang",
  "oapp",
  "pricefeed",
- "solana-helper",
+ "program-id",
  "utils",
  "worker-interface",
 ]
@@ -1540,7 +1540,7 @@ name = "pricefeed"
 version = "0.1.0"
 dependencies = [
  "anchor-lang",
- "solana-helper",
+ "program-id",
  "utils",
 ]
 
@@ -1580,6 +1580,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e2422ad645d89c99f8f3e6b88a9fdeca7fabeac836b1002371c4367c8f984aae"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "program-id"
+version = "0.1.0"
+dependencies = [
+ "bs58 0.5.1",
+ "solana-helper",
 ]
 
 [[package]]
@@ -1930,7 +1938,7 @@ dependencies = [
  "anchor-lang",
  "anchor-spl",
  "messagelib-helper",
- "solana-helper",
+ "program-id",
  "utils",
 ]
 
@@ -2597,7 +2605,7 @@ dependencies = [
  "anchor-spl",
  "messagelib-helper",
  "primitive-types",
- "solana-helper",
+ "program-id",
  "utils",
  "worker-interface",
 ]

@@ -72,3 +72,32 @@ export const getExecutorProgramId = (): PublicKey => getProgramId('executor');
  * @returns {PublicKey} The public key of the pricefeed program.
  */
 export const getPricefeedProgramId = (): PublicKey => getProgramId('pricefeed');
+
+export interface ProgramArtifact {
+    contractName: SupportedPrograms;
+    contractsPackagePath: string;
+    bytecodePath: string;
+}
+
+export const getProgramArtifact = (
+    contractsPackagePath: string,
+    program: SupportedPrograms,
+    { localnet }: { localnet: boolean },
+): ProgramArtifact => ({
+    contractName: program,
+    contractsPackagePath,
+    bytecodePath: `${contractsPackagePath}/${localnet ? 'target/localnet/deploy' : 'target/deploy'}/${program}.so`,
+});
+
+export const describeInitMismatch = (
+    expected: Record<string, unknown>,
+    actual: Record<string, unknown>,
+): string | undefined => {
+    const mismatches = Object.keys(expected)
+        .filter((field) => JSON.stringify(actual[field]) !== JSON.stringify(expected[field]))
+        .map(
+            (field) =>
+                `${field} is ${JSON.stringify(actual[field])}, expected ${JSON.stringify(expected[field])}`,
+        );
+    return mismatches.length ? mismatches.join('; ') : undefined;
+};

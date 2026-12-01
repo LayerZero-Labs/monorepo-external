@@ -100,9 +100,8 @@ its Canton sub-contract under an Executor subkey. On Stellar, the Executor deplo
 Executor and its ExecutorHelper under `STELLAR_EXECUTOR_ARTIFACT_SUBKEYS`. Which subkeys exist
 and what they mean is VM knowledge: at runtime only that VM's activity-factory impls read them
 (through the ResourceSet they are specialized on), never workflows or planners. The protocol project's
-one-off registry scripts (`seed-registry`, `export-address-snapshot`) also name them, to
-import and export the legacy Canton deploymentInfo files; seed writes the EndpointV2
-identity only when every subkey is present. The owning resource's
+`export-address-snapshot` script also names them, to export the Canton EndpointV2
+sub-contracts. The owning resource's
 identity RealID is written by the deploy's last step (Canton EndpointV2: the vApp's static
 EndpointV2 address, recorded with the DiscoveryRegistry deploy; Stellar Executor: the Executor's
 address, recorded by SetExecutorHelper), so "identity in the

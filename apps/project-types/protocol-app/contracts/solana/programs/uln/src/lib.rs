@@ -13,13 +13,10 @@ use messagelib_helper::messagelib_interface::{
     SetConfigParams, Version,
 };
 use options_codec::*;
-use solana_helper::program_id_from_env;
+use program_id::declare_program_id;
 use state::*;
 
-declare_id!(Pubkey::new_from_array(program_id_from_env!(
-    "ULN_ID",
-    "7a4WjyR8VZ7yZz5XJAKm39BUGn5iT9CKcv2pmG9tdXVH"
-)));
+declare_program_id!("ULN_ID", "7a4WjyR8VZ7yZz5XJAKm39BUGn5iT9CKcv2pmG9tdXVH");
 
 pub const PACKET_VERSION: u8 = 1;
 

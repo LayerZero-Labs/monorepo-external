@@ -1,6 +1,6 @@
 # Program ID — Audit Scope
 
-`declare_program_id!`, which declares a Solana program's ID from a build-time environment variable with a literal fallback, and registers that variable with cargo so a changed value forces a rebuild. Used by the deployable Console OFT, token-app and pubkey-policy programs.
+`declare_program_id!`, which declares a Solana program's ID from a build-time environment variable with a literal fallback, and registers that variable with cargo so a changed value forces a rebuild.
 
 For the problem it solves and how it works, see the [README](./README.md).
 
