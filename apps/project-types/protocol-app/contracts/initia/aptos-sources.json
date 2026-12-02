@@ -1,0 +1,28 @@
+{
+    "sources": {
+        "../aptos/": {
+            "**/{tests/**/*.move,sources/**/*.move}": {
+                "ignore": [
+                    "**/build/**",
+                    "**/oft_coin_tests.move",
+                    "**/oft_adapter_coin_tests.move",
+                    "**/oft/sources/oft_implementation/oft_adapter_coin.move",
+                    "**/oft/sources/oft_implementation/oft_coin.move",
+                    "**/oapps/oapp_implementations/coin_oft/**",
+                    "**/oapps/oapp_implementations/coin_oft_adapter/**",
+                    "**/oapps/bridge_remote/**",
+                    "**/workers/dvn_upgrader/**",
+                    "**/endpoint_v2_common/sources/native_token.move",
+                    "**/endpoint_v2_common/sources/native_token_fa.move",
+                    "**/deployer/**",
+                    "**/workers/dvn/sources/dvn.move",
+                    "**/interfaces-mock/**"
+                ],
+                "dest": {
+                    "pattern": "^(.*)$",
+                    "replace": "./$1"
+                }
+            }
+        }
+    }
+}

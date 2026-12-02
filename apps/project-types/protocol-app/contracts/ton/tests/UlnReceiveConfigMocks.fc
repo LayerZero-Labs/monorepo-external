@@ -1,0 +1,70 @@
+;; Includes mocks that depend on UlnReceiveConfig
+;; These were split out from mocks.fc due to the issue detailed in uln/v1/README.md
+
+#include "../src/protocol/msglibs/ultralightnode/uln/interface.fc";
+#include "../src/protocol/msglibs/ultralightnode/ulnConnection/interface.fc";
+
+cell MOCK_CUSTOM_ULN_RECEIVE_CONFIG(int requiredDvnCount, int optionalDvnCount, int optionalDvnThreshold) {
+    return UlnReceiveConfig::New(
+        false,
+        CUSTOM_MIN_COMMIT_PACKET_GAS,
+        false,
+        CUSTOM_CONFIRMATIONS,
+        false,
+        _buildReceiveDvnList(requiredDvnCount, CUSTOM_REQUIRED_DVN0_ADDRESS),
+        false,
+        _buildReceiveDvnList(optionalDvnCount, CUSTOM_OPTIONAL_DVN0_ADDRESS),
+        optionalDvnThreshold
+    );
+}
+
+cell MOCK_DEFAULT_ULN_RECEIVE_CONFIG() {
+    return UlnReceiveConfig::New(
+        false,
+        DEFAULT_MIN_COMMIT_PACKET_GAS,
+        false,
+        DEFAULT_CONFIRMATIONS,
+        false,
+        _buildReceiveDvnList(DEFAULT_REQUIRED_DVNS, DEFAULT_REQUIRED_DVN0_ADDRESS),
+        false,
+        _buildReceiveDvnList(DEFAULT_OPTIONAL_DVNS, DEFAULT_OPTIONAL_DVN0_ADDRESS),
+        DEFAULT_OPTIONAL_DVN_THRESHOLD
+    );
+}
+
+cell MOCK_DEFAULT_ULN_RECEIVE_CONFIG_WITH_COMMIT_GAS(int commitPacketGas) {
+    return UlnReceiveConfig::New(
+        false,
+        commitPacketGas,
+        false,
+        DEFAULT_CONFIRMATIONS,
+        false,
+        _buildReceiveDvnList(DEFAULT_REQUIRED_DVNS, DEFAULT_REQUIRED_DVN0_ADDRESS),
+        false,
+        _buildReceiveDvnList(DEFAULT_OPTIONAL_DVNS, DEFAULT_OPTIONAL_DVN0_ADDRESS),
+        DEFAULT_OPTIONAL_DVN_THRESHOLD
+    );
+}
+
+cell MOCK_DEFAULT_ULN_RECEIVE_CONFIG_WITH_OPTIONAL_DVNS(int optionalDvnCount, int optionalDvnThreshold) {
+    return UlnReceiveConfig::New(
+        false,
+        DEFAULT_MIN_COMMIT_PACKET_GAS,
+        false,
+        DEFAULT_CONFIRMATIONS,
+        false,
+        _buildReceiveDvnList(DEFAULT_REQUIRED_DVNS, DEFAULT_REQUIRED_DVN0_ADDRESS),
+        false,
+        _buildReceiveDvnList(optionalDvnCount, DEFAULT_OPTIONAL_DVN0_ADDRESS),
+        optionalDvnThreshold
+    );
+}
+
+cell MOCK_ULN_SEND() {
+    return md::UlnSend::New(
+        MOCK_LZ_SEND(),
+        MOCK_CUSTOM_ULN_SEND_CONFIG(),
+        UlnConnection::New(ULN_MANAGER_ADDRESS, MOCK_SEND_PATH(), ULN_ADDRESS),
+        CHANNEL_ADDRESS
+    );
+}

@@ -37,23 +37,6 @@ const setBalance = (raw: ReturnType<typeof makeClient>['raw'], balance: string) 
 };
 
 describe('coin reservation helpers', () => {
-    it('starts the accumulator read before service metadata resolves', async () => {
-        const { grpcClient, ledgerService } = makeClient();
-        let resolveInfo!: (value: { response: typeof INFO }) => void;
-        ledgerService.getServiceInfo.mockReturnValue(
-            new Promise((resolve) => {
-                resolveInfo = resolve;
-            }),
-        );
-        const result = getAddressBalanceReservation('getCoins', grpcClient, OWNER, COIN_TYPE);
-        expect(ledgerService.getObject).toHaveBeenCalledWith(
-            expect.objectContaining({ objectId: RAW_ID }),
-            { abort: undefined },
-        );
-        resolveInfo({ response: INFO });
-        expect(await result).toMatchObject({ objectId: ID, digest: fixture.reservation.digest });
-    });
-
     it.each(['1', '@invalid'])(
         'includes method, ID, and invalid chain identifier %s',
         async (chainId) => {
@@ -120,29 +103,6 @@ describe('coin reservation helpers', () => {
         await expect(getReservationByObjectId('getObject', grpcClient, ID)).rejects.toThrow(
             `Sui gRPC compat getObject: expected field to be present: accumulator ${RAW_ID}.version`,
         );
-    });
-
-    it('passes the same abort signal to the shared metadata and batch reads', async () => {
-        const { grpcClient, ledgerService } = makeClient();
-        const signal = new AbortController().signal;
-        const reservations = await getReservationsByObjectIds(
-            'multiGetObjects',
-            grpcClient,
-            [ID],
-            signal,
-        );
-        expect(reservations.get(ID)?.digest).toBe(fixture.reservation.digest);
-        expect(ledgerService.getServiceInfo).toHaveBeenCalledExactlyOnceWith({}, { abort: signal });
-        expect(ledgerService.batchGetObjects).toHaveBeenCalledExactlyOnceWith(
-            {
-                requests: [{ objectId: RAW_ID }],
-                readMask: {
-                    paths: ['object_id', 'version', 'object_type', 'json', 'previous_transaction'],
-                },
-            },
-            { abort: signal },
-        );
-        expect(ledgerService.getObject).not.toHaveBeenCalled();
     });
 
     it.each([

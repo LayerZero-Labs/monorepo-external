@@ -1,0 +1,25 @@
+{
+    "name": "@layerzerolabs/protocol-v2-initia-contracts",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Copied from @layerzerolabs/layerzero-v2-initia in the old LayerZero-Labs/monorepo",
+    "license": "LZBL-1.3",
+    "type": "module",
+    "scripts": {
+        "build": "pnpm sync-aptos-sources && node ./build_and_test.mjs compile",
+        "clean": "rm -rf ./node_modules .turbo && find . -type d -name build -not -path './node_modules/*' -prune -exec rm -rf {} +",
+        "sync-aptos-sources": "pnpm exec tsx ./sync-aptos-sources.ts",
+        "test": "pnpm sync-aptos-sources && node ./build_and_test.mjs test"
+    },
+    "devDependencies": {
+        "@layerzerolabs/vm-tooling-aptos": "workspace:*",
+        "glob": "catalog:",
+        "toml": "catalog:",
+        "tsx": "catalog:",
+        "zx": "catalog:"
+    },
+    "publishConfig": {
+        "access": "restricted",
+        "registry": "https://registry.npmjs.org/"
+    }
+}

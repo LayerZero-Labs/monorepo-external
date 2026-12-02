@@ -1,0 +1,21 @@
+keystore:
+  File: /home/app/.sui/sui_config/sui.keystore
+envs:
+  - alias: localnet
+    rpc: 'http://host.docker.internal:9000'
+    ws: ~
+    basic_auth: ~
+  - alias: devnet
+    rpc: 'https://fullnode.devnet.sui.io:443'
+    ws: ~
+    basic_auth: ~
+  - alias: testnet
+    rpc: 'https://fullnode.testnet.sui.io:443'
+    ws: ~
+    basic_auth: ~
+  - alias: mainnet
+    rpc: 'https://fullnode.mainnet.sui.io:443'
+    ws: ~
+    basic_auth: ~
+active_env: mainnet
+active_address: ~

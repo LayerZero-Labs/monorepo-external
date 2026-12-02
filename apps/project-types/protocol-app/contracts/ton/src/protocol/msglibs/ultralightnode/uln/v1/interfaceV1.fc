@@ -1,0 +1,4 @@
+;; This file is copied in entirety from ../, but imports storageV1
+;; We copy the entire file to avoid unnecessarily changing the structure of the existing code
+#include "storageV1.fc";
+#include "../constants.fc";

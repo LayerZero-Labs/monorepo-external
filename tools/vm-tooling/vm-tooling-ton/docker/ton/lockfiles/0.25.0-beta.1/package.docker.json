@@ -1,0 +1,7 @@
+{
+    "name": "layerzero-vm-tooling-ton",
+    "private": true,
+    "dependencies": {
+        "@ton/blueprint": "0.25.0-beta.1"
+    }
+}

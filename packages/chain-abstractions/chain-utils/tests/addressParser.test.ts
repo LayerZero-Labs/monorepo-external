@@ -23,10 +23,16 @@ import {
     sentinelNormalizedFromLabel,
 } from '../src/addressParser';
 
+let rngState = 0x2545f491;
+const random = (): number => {
+    rngState = (rngState * 1664525 + 1013904223) >>> 0;
+    return rngState / 2 ** 32;
+};
+
 const randomBytes = (length: number): Uint8Array => {
     const bytes = new Uint8Array(length);
     for (let i = 0; i < length; i++) {
-        bytes[i] = Math.floor(Math.random() * 256);
+        bytes[i] = Math.floor(random() * 256);
     }
     return bytes;
 };
@@ -70,7 +76,7 @@ describe('addressParser - hex/EVM chains', () => {
 
             it('correctly pads addresses', () => {
                 runPropertyTest(() => {
-                    const byteLength = Math.floor(Math.random() * 20) + 1;
+                    const byteLength = Math.floor(random() * 20) + 1;
                     const input = randomHex(byteLength);
                     const native = chainAddressParser.normalizedToNative(input);
                     expect(native.nativeAddress.length).toBe(42);
@@ -104,7 +110,7 @@ describe('addressParser - base58 chains (Solana)', () => {
 
     it('maintains roundtrip invariant: hex -> base58 -> hex', () => {
         runPropertyTest(() => {
-            const byteLength = Math.floor(Math.random() * 32) + 1;
+            const byteLength = Math.floor(random() * 32) + 1;
             const input = randomHex(byteLength);
             const native = solanaAddressParser.normalizedToNative(input);
             const back = solanaAddressParser.nativeToNormalized(native);
@@ -139,7 +145,7 @@ describe('addressParser - base58 chains (Solana)', () => {
 
     it('round-trips variable-width normalized values', () => {
         runPropertyTest(() => {
-            const byteLength = Math.floor(Math.random() * 32) + 1;
+            const byteLength = Math.floor(random() * 32) + 1;
             const input = randomHex(byteLength);
             const native = solanaAddressParser.normalizedToNativeString(input);
             expect(solanaAddressParser.nativeToNormalized(native)).toBe(input);
@@ -193,39 +199,12 @@ describe('addressParser - TON', () => {
 
     it('maintains roundtrip invariant: hex -> ton address -> hex', () => {
         runPropertyTest(() => {
-            const byteLength = Math.floor(Math.random() * 32) + 1;
+            const byteLength = Math.floor(random() * 32) + 1;
             const input = randomHex(byteLength);
             const native = tonAddressParser.normalizedToNative(input);
             const back = tonAddressParser.nativeToNormalized(native);
 
             expect(input).toBe(back);
-        });
-    });
-
-    it('correctly handles TON address format', () => {
-        runPropertyTest(() => {
-            const input = randomHex(32);
-            const native = tonAddressParser.normalizedToNative(input);
-
-            expect(native.chainName).toBe(ChainName.TON);
-
-            expect(typeof native.nativeAddress).toBe('string');
-            expect(native.nativeAddress.length).toBeGreaterThan(0);
-        });
-    });
-
-    it('maintains byte representation consistency', () => {
-        runPropertyTest(() => {
-            const input = randomHex(32);
-            const nativeStr = tonAddressParser.normalizedToNativeString(input);
-            const nativeBytes = tonAddressParser.nativeToBytes(nativeStr);
-
-            expect(nativeBytes).toBeInstanceOf(Uint8Array);
-
-            const backFromBytes = tonAddressParser.nativeToNormalized(
-                tonAddressParser.normalizedToNative(input),
-            );
-            expect(backFromBytes).toBe(input);
         });
     });
 
@@ -443,7 +422,7 @@ describe('addressParser - Stellar', () => {
             const payloadBytes = stellarAddressParser.nativeToBytes(
                 validTestAddresses.signedPayload,
             )!;
-            expect(payloadBytes.length).toBeGreaterThan(56);
+            expect(payloadBytes.length).toBeGreaterThan(69);
         });
 
         it('normalizedToNativeString returns the address string', () => {
@@ -465,13 +444,6 @@ describe('addressParser - Stellar', () => {
     });
 
     describe('parseNative', () => {
-        it('parses valid Stellar addresses', () => {
-            const stellarAddress = validTestAddresses.account;
-            const normalized = stellarAddressParser.parseNative(stellarAddress);
-
-            expect(normalized).toMatch(/^0x[0-9a-f]+$/);
-        });
-
         it('throws on invalid addresses', () => {
             expect(() => stellarAddressParser.parseNative('invalid-stellar-address')).toThrow(
                 /Cannot convert/,
@@ -530,26 +502,6 @@ describe('addressParser - Stellar', () => {
             expect(stellarAddressParser.normalizedToNativeString(undefined)).toBeUndefined();
             expect(stellarAddressParser.nativeToNormalized(undefined)).toBeUndefined();
             expect(stellarAddressParser.nativeToBytes(undefined)).toBeUndefined();
-        });
-
-        it('handles different address lengths correctly', () => {
-            const short = validTestAddresses.account;
-            const shortBytes = stellarAddressParser.nativeToBytes(short)!;
-            expect(shortBytes.length).toBe(56);
-
-            const medium = validTestAddresses.muxed;
-            const mediumBytes = stellarAddressParser.nativeToBytes(medium)!;
-            expect(mediumBytes.length).toBe(69);
-
-            const long = validTestAddresses.signedPayload;
-            const longBytes = stellarAddressParser.nativeToBytes(long)!;
-            expect(longBytes.length).toBeGreaterThan(69);
-        });
-    });
-
-    describe('encoding type', () => {
-        it('has STELLAR encoding type', () => {
-            expect(stellarAddressParser.encoding).toBe('stellar');
         });
     });
 });

@@ -1,0 +1,52 @@
+{
+    "name": "@layerzerolabs/protocol-v2-ton-contracts",
+    "version": "0.0.0",
+    "private": false,
+    "description": "Copied from @layerzerolabs/layerzero-v2-ton in the old LayerZero-Labs/monorepo",
+    "license": "LZBL-1.3",
+    "exports": {
+        "./build/*.json": "./build/*.json",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "build/*.json",
+        "!build/*.test.compiled.json",
+        "!build/PriceFeedCache.test.permissions.compiled.json",
+        "!build/MaliciousFeeLib.compiled.json",
+        "src/classes/*/*.fc",
+        "src/funC++/actions/*.fc",
+        "src/funC++/abstract/*.fc",
+        "src/funC++/dataStructures/*.fc",
+        "src/funC++/*.fc",
+        "src/protocol/**/*.fc",
+        "!src/protocol/**/tests/**/*.fc",
+        "src/workers/**/*.fc",
+        "!src/workers/**/tests/**/*.fc",
+        "tests/testMain.fc",
+        "tests/baseContractTest.fc",
+        "tests/baseSerdeTest.fc"
+    ],
+    "scripts": {
+        "build": "rm -rf build && pnpm exec lz-tool --env TS_NODE_COMPILER=@typescript/typescript6 --env TS_NODE_COMPILER_OPTIONS='{\"module\":\"Node16\",\"moduleResolution\":\"node16\",\"rootDir\":\"/\"}' blueprint build --all",
+        "clean": "rm -rf build .turbo",
+        "lint": "eslint . --max-warnings 0 || (eslint . --fix --max-warnings 0 && false)",
+        "test": "vitest --run"
+    },
+    "devDependencies": {
+        "@layerzerolabs/typescript-configuration": "workspace:*",
+        "@layerzerolabs/vitest-configuration": "workspace:*",
+        "@layerzerolabs/vm-tooling-ton": "workspace:*",
+        "@ton/blueprint": "catalog:",
+        "@ton/core": "catalog:",
+        "@ton/sandbox": "catalog:",
+        "@ton/test-utils": "catalog:",
+        "@types/node": "catalog:",
+        "@typescript/typescript6": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    },
+    "publishConfig": {
+        "access": "public",
+        "registry": "https://registry.npmjs.org/"
+    }
+}

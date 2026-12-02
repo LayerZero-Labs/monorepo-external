@@ -386,6 +386,7 @@ export const CHAIN_KEY: { [endpointId in EndpointId]: ChainKey } = {
     [EndpointId.CANTON_V2_MAINNET]: ChainKey.CANTON,
     [EndpointId.ONEMONEY_V2_MAINNET]: ChainKey.ONEMONEY,
     [EndpointId.RITUAL_V2_MAINNET]: ChainKey.RITUAL,
+    [EndpointId.ALPEN_V2_MAINNET]: ChainKey.ALPEN,
     [EndpointId.ZEROINTEROP_V2_MAINNET]: ChainKey.ZEROINTEROP,
 
     // testnet

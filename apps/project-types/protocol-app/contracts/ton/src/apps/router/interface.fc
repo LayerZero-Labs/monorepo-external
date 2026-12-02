@@ -1,0 +1,7 @@
+#include "../baseOApp/interface.fc";
+#include "storage.fc";
+
+;; Operation codes
+const int Router::OP::SEND = "Router::OP::SEND"c;
+
+const int Router::EVENT::RECEIVED_MESSAGE = "Router::EVENT::RECEIVED_MESSAGE"c;

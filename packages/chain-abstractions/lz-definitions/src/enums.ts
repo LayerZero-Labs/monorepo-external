@@ -1074,6 +1074,7 @@ export enum ChainKey {
     OPN = 'opn',
     OPN_TESTNET = 'opn-testnet',
     //alpen
+    ALPEN = 'alpen',
     ALPEN_TESTNET = 'alpen-testnet',
     //zero
     ZEROINTEROP = 'zerointerop',

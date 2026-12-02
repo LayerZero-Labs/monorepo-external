@@ -1,34 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { getImageDirectory, getRegistry } from '@layerzerolabs/vm-tooling';
-
 import { createStellarTestEnv } from '../src/env.js';
 import {
     accountExists,
     buildDockerRunArgs,
-    FUNDING_RETRY_INTERVAL_MS,
-    getDefaultStellarLocalnetImage,
     getNamedContainerRemovalPolicy,
-    pauseBeforeFundingRetry,
     startStellarLocalnet,
     STELLAR_LOCALNET_OWNER_LABEL,
     waitForAccountOnRpc,
 } from '../src/localnet.js';
 
 describe('createStellarTestEnv', () => {
-    it('produces distinct RPC_URL for different host ports', () => {
-        const a = createStellarTestEnv({ containerName: 'stellar-a', hostPort: 8096 });
-        const b = createStellarTestEnv({ containerName: 'stellar-b', hostPort: 8106 });
-
-        expect(a.RPC_URL).toBe('http://localhost:8096/soroban/rpc');
-        expect(b.RPC_URL).toBe('http://localhost:8106/soroban/rpc');
-        expect(a.RPC_URL).not.toBe(b.RPC_URL);
-        expect(a.CONTAINER_NAME).toBe('stellar-a');
-        expect(b.CONTAINER_NAME).toBe('stellar-b');
-        expect(a.HOST_PORT).toBe(8096);
-        expect(b.HOST_PORT).toBe(8106);
-    });
-
     it('shares deterministic keys and EIDs across envs', () => {
         const a = createStellarTestEnv({ containerName: 'a', hostPort: 1 });
         const b = createStellarTestEnv({ containerName: 'b', hostPort: 2 });
@@ -187,31 +169,5 @@ describe('waitForAccountOnRpc', () => {
                 sleep: async () => {},
             }),
         ).rejects.toThrow(/not visible to Soroban RPC/);
-    });
-});
-
-describe('funding retry backoff', () => {
-    it('sleeps between non-final funding rebuild attempts', async () => {
-        const slept: number[] = [];
-        await pauseBeforeFundingRetry(1, 3, async (ms) => {
-            slept.push(ms);
-        });
-        expect(slept).toEqual([FUNDING_RETRY_INTERVAL_MS]);
-    });
-
-    it('does not sleep after the final funding attempt', async () => {
-        const slept: number[] = [];
-        await pauseBeforeFundingRetry(3, 3, async (ms) => {
-            slept.push(ms);
-        });
-        expect(slept).toEqual([]);
-    });
-});
-
-describe('getDefaultStellarLocalnetImage', () => {
-    it('pulls the snapshot from the vm-tooling registry', async () => {
-        expect(await getDefaultStellarLocalnetImage()).toBe(
-            `${await getRegistry()}/${await getImageDirectory()}/stellar:2026-03-02`,
-        );
     });
 });

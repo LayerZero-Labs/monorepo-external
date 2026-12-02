@@ -1,0 +1,58 @@
+#include "utils.fc";
+
+;; https://github.com/ton-blockchain/ton/blob/master/crypto/block/block.tlb
+;; gas_prices#dd gas_price:uint64 gas_limit:uint64 gas_credit:uint64
+;; block_gas_limit:uint64 freeze_due_limit:uint64 delete_due_limit:uint64
+;; = GasLimitsPrices;
+;;
+;; gas_prices_ext#de gas_price:uint64 gas_limit:uint64 special_gas_limit:uint64 gas_credit:uint64
+;; block_gas_limit:uint64 freeze_due_limit:uint64 delete_due_limit:uint64
+;; = GasLimitsPrices;
+;;
+;; gas_flat_pfx#d1 flat_gas_limit:uint64 flat_gas_price:uint64 other:GasLimitsPrices
+;; = GasLimitsPrices;
+;;
+;; config_mc_gas_prices#_ GasLimitsPrices = ConfigParam 20;
+;; config_gas_prices#_ GasLimitsPrices = ConfigParam 21;
+;; return -1 on any failure
+(int, int, int, int, int, int, int, int, int) parseGasLimitsPrices_v2(int workchainId) impure {
+    int configIdx = workchainId == BASECHAIN ? 21 : 20;
+    (cell cfg, int success) = getConfigParam(configIdx);
+    ifnot (success) {
+        return (-1, -1, -1, -1, -1, -1, -1, -1, -1);
+    }
+    slice cfgSlice = cfg.begin_parse();
+    ifnot (cfgSlice.slice_bits() >= 592) {
+        return (-1, -1, -1, -1, -1, -1, -1, -1, -1);
+    }
+
+    if (
+        (cfgSlice.preload_uint(8) != 0xd1)
+        | (cfgSlice.preload_bits_offset(136, 8).preload_uint(8) != 0xde)
+    ) {
+        return (-1, -1, -1, -1, -1, -1, -1, -1, -1);
+    }
+
+    cfgSlice~load_uint8();
+    int flatGasLimit = cfgSlice~load_uint64();
+    int flatGasPrice = cfgSlice~load_uint64();
+    cfgSlice~load_uint8();
+    int gasPrice = cfgSlice~load_uint64();
+    int gasLimit = cfgSlice~load_uint64();
+    int specialGasLimit = cfgSlice~load_uint64();
+    int gasCredit = cfgSlice~load_uint64();
+    int blockGasLimit = cfgSlice~load_uint64();
+    int freezeDueLimit = cfgSlice~load_uint64();
+    int deleteDueLimit = cfgSlice~load_uint64();
+    return (
+        specialGasLimit,
+        flatGasLimit,
+        flatGasPrice,
+        gasPrice,
+        gasLimit,
+        gasCredit,
+        blockGasLimit,
+        freezeDueLimit,
+        deleteDueLimit
+    );
+}

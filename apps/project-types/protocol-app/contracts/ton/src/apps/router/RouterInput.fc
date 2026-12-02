@@ -1,0 +1,26 @@
+#include "../../funC++/classlib.fc";
+
+;; required storage name
+const int RouterInput::NAME = "RtIpt"u;
+
+;; field names
+const int RouterInput::dstEid = 0;
+const int RouterInput::msgType = 1;
+const int RouterInput::extraOptions = 2;
+const int RouterInput::nativeFee = 3;
+const int RouterInput::zroFee = 4;
+const int RouterInput::message = 5;
+
+cell RouterInput::New(int dstEid, int msgType, cell $extraOptions, int nativeFee, int zroFee, cell $message) impure inline method_id {
+    return cl::declare(
+        RouterInput::NAME,
+        unsafeTuple([
+            [cl::t::uint32, dstEid],         ;; RouterInput::dstEid
+            [cl::t::uint8, msgType],         ;; RouterInput::msgType
+            [cl::t::objRef, $extraOptions],  ;; RouterInput::extraOptions
+            [cl::t::coins, nativeFee],       ;; RouterInput::nativeFee
+            [cl::t::coins, zroFee],          ;; RouterInput::zroFee
+            [cl::t::objRef, $message]        ;; RouterInput::message
+        ])
+    );
+}

@@ -159,10 +159,8 @@
                 "TON_MAINNET_API_URL",
                 "TON_MAINNET_API_KEY",
                 "SOLANA_MAINNET_RPC_URL",
-                "AORI_API_KEY",
                 "MATCHA_API_KEY",
-                "TRON_WEB_MAINNET_RPC_URL",
-                "AORI_API_URL"
+                "TRON_WEB_MAINNET_RPC_URL"
             ]
         },
         "dev": {

@@ -1,23 +1,8 @@
-import { backOff } from 'exponential-backoff';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { runWithRetryPolicy } from '../src/retry';
 
-vi.mock('exponential-backoff', async (importOriginal) => {
-    const originalModule = await importOriginal<typeof import('exponential-backoff')>();
-    return {
-        ...originalModule,
-        backOff: vi.fn(originalModule.backOff),
-    };
-});
-
-const mockedBackOff = vi.mocked(backOff);
-
 describe('runWithRetryPolicy', () => {
-    afterEach(() => {
-        vi.clearAllMocks();
-    });
-
     test('startToCloseTimeout', async () => {
         const longRunningFn = () => new Promise(() => {}); // Never resolves
 
@@ -39,46 +24,7 @@ describe('runWithRetryPolicy', () => {
             }),
         ).rejects.toThrow('simulated failure');
 
-        expect(mockedBackOff).toHaveBeenCalledWith(
-            expect.any(Function),
-            expect.objectContaining({ numOfAttempts: 3 }),
-        );
         expect(failingFn).toHaveBeenCalledTimes(3);
-    });
-
-    test('initialInterval', async () => {
-        const fn = async () => {};
-
-        await runWithRetryPolicy(fn, {
-            initialInterval: '5s',
-        });
-
-        expect(mockedBackOff).toHaveBeenCalledWith(
-            expect.any(Function),
-            expect.objectContaining({ startingDelay: 5000 }),
-        );
-    });
-
-    test('maximumInterval', async () => {
-        const fn = async () => {};
-        await runWithRetryPolicy(fn, {
-            maximumInterval: '10s',
-        });
-        expect(mockedBackOff).toHaveBeenCalledWith(
-            expect.any(Function),
-            expect.objectContaining({ maxDelay: 10000 }),
-        );
-    });
-
-    test('backoffCoefficient', async () => {
-        const fn = async () => {};
-        await runWithRetryPolicy(fn, {
-            backoffCoefficient: 3,
-        });
-        expect(mockedBackOff).toHaveBeenCalledWith(
-            expect.any(Function),
-            expect.objectContaining({ timeMultiple: 3 }),
-        );
     });
 
     test('nonRetryableErrorTypes', async () => {

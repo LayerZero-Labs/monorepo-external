@@ -4014,6 +4014,14 @@ export const CHAIN_KEY_ALIAS_CONFIG = {
             },
         ],
     },
+    [ChainKey.ALPEN]: {
+        aliases: [
+            {
+                environment: Environment.MAINNET,
+                name: ChainName.ALPEN,
+            },
+        ],
+    },
     [ChainKey.ALPEN_TESTNET]: {
         aliases: [
             {

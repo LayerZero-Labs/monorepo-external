@@ -49,6 +49,113 @@ const uint = (bytes: Uint8Array, start: number, end: number): bigint => {
     return bytesToBigInt(slice);
 };
 
+export class OptionsDecodeError extends Error {}
+
+const FORMAT_BYTES = 2;
+const WORD_BYTES = 32;
+const WORKER_ID_BYTES = 1;
+const OPTION_SIZE_BYTES = 2;
+const OPTION_TYPE_BYTES = 1;
+const DVN_HEAD_BYTES = 2;
+
+type LegacyLengths = { words: number; min: number; max: number };
+
+const LEGACY_LENGTHS: Partial<Record<number, LegacyLengths>> = {
+    [OPTIONS_TYPE_1]: {
+        words: FORMAT_BYTES + WORD_BYTES,
+        min: FORMAT_BYTES + WORD_BYTES,
+        max: FORMAT_BYTES + WORD_BYTES,
+    },
+    [OPTIONS_TYPE_2]: {
+        words: FORMAT_BYTES + 2 * WORD_BYTES,
+        min: FORMAT_BYTES + 2 * WORD_BYTES + 1,
+        max: FORMAT_BYTES + 3 * WORD_BYTES,
+    },
+};
+
+const EXECUTOR_DATA_SIZES: Partial<Record<number, readonly number[]>> = {
+    [ExecutorOptionType.LZ_RECEIVE]: [16, 32],
+    [ExecutorOptionType.NATIVE_DROP]: [48],
+    [ExecutorOptionType.COMPOSE]: [18, 34],
+    [ExecutorOptionType.LZ_READ]: [20, 36],
+};
+
+const EXECUTOR_OPTION_TYPES: ReadonlySet<number> = new Set([
+    ExecutorOptionType.LZ_RECEIVE,
+    ExecutorOptionType.NATIVE_DROP,
+    ExecutorOptionType.COMPOSE,
+    ExecutorOptionType.ORDERED,
+    ExecutorOptionType.LZ_READ,
+]);
+
+const strictUint = (bytes: Uint8Array, start: number, size: number): number => {
+    if (start + size > bytes.length) {
+        throw new OptionsDecodeError('options truncated');
+    }
+    return Number(bytesToBigInt(bytes.subarray(start, start + size)));
+};
+
+const checkExecutorOption = (option: Uint8Array): void => {
+    if (option.length < OPTION_TYPE_BYTES) {
+        throw new OptionsDecodeError('executor option has no type');
+    }
+    const optionType = option[0]!;
+    if (!EXECUTOR_OPTION_TYPES.has(optionType)) {
+        throw new OptionsDecodeError(`unsupported executor option type ${optionType}`);
+    }
+    const dataSize = option.length - OPTION_TYPE_BYTES;
+    const sizes = EXECUTOR_DATA_SIZES[optionType];
+    if (sizes && !sizes.includes(dataSize)) {
+        throw new OptionsDecodeError(`option type ${optionType} has ${dataSize} data bytes`);
+    }
+};
+
+const checkWorkerOptions = (bytes: Uint8Array): void => {
+    let cursor = FORMAT_BYTES;
+    while (cursor < bytes.length) {
+        const workerId = strictUint(bytes, cursor, WORKER_ID_BYTES);
+        if (workerId !== WorkerId.EXECUTOR && workerId !== WorkerId.VERIFIER) {
+            throw new OptionsDecodeError(`invalid worker id ${workerId}`);
+        }
+        const size = strictUint(bytes, cursor + WORKER_ID_BYTES, OPTION_SIZE_BYTES);
+        const optionStart = cursor + WORKER_ID_BYTES + OPTION_SIZE_BYTES;
+        const optionEnd = optionStart + size;
+        if (optionEnd > bytes.length) {
+            throw new OptionsDecodeError('option overruns options');
+        }
+        if (workerId === WorkerId.EXECUTOR) {
+            checkExecutorOption(bytes.subarray(optionStart, optionEnd));
+        } else if (size < DVN_HEAD_BYTES) {
+            throw new OptionsDecodeError(`dvn option has ${size} bytes`);
+        }
+        cursor = optionEnd;
+    }
+};
+
+const checkOptionsLayout = (bytes: Uint8Array): void => {
+    if (bytes.length < FORMAT_BYTES) {
+        throw new OptionsDecodeError('options too short');
+    }
+    const format = strictUint(bytes, 0, FORMAT_BYTES);
+    if (format === OPTIONS_TYPE_3) {
+        return checkWorkerOptions(bytes);
+    }
+    const legacy = LEGACY_LENGTHS[format];
+    if (legacy === undefined) {
+        throw new OptionsDecodeError(`unknown options type ${format}`);
+    }
+    if (bytes.length < legacy.words) {
+        throw new OptionsDecodeError('options truncated');
+    }
+    if (bytes.length < legacy.min || bytes.length > legacy.max) {
+        const lengths =
+            legacy.min === legacy.max ? `${legacy.min}` : `${legacy.min} to ${legacy.max}`;
+        throw new OptionsDecodeError(
+            `legacy type ${format} options are ${lengths} bytes, got ${bytes.length}`,
+        );
+    }
+};
+
 export class Options {
     private readonly options: WorkerOption[] = [];
 
@@ -98,6 +205,19 @@ export class Options {
             }
         }
         return options;
+    }
+
+    static fromOptionsStrict(optionsHex: string): Options {
+        const hex = `0x${optionsHex.toLowerCase().replace(/^0x/, '')}`;
+        if (!/^0x(?:[0-9a-f]{2})*$/.test(hex)) {
+            throw new OptionsDecodeError('options are not whole hex bytes');
+        }
+        checkOptionsLayout(hexToBytes(hex));
+        try {
+            return Options.fromOptions(hex);
+        } catch (error) {
+            throw new OptionsDecodeError(error instanceof Error ? error.message : String(error));
+        }
     }
 
     private addExecutorOption(type: ExecutorOptionType, ...params: Uint8Array[]): this {

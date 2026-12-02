@@ -1,0 +1,35 @@
+{
+    "name": "@layerzerolabs/sui-code-oft-common",
+    "version": "0.0.0",
+    "private": false,
+    "license": "MIT",
+    "files": [
+        "sources",
+        "Move.toml",
+        "Move.lock"
+    ],
+    "scripts": {
+        "build": "pnpm resolve-dependencies && pnpm exec tsx ./build.ts build --dump-bytecode",
+        "clean": "rm -rf ./node_modules .turbo ./dist ./dependencies build",
+        "clean-artifacts": "rm -rf Move.lock",
+        "clean-debug-info": "find . \\( -path \"*/debug_info/package.json\" -o -path \"*/debug_info/*/package.json\" \\) -type f -delete",
+        "resolve-dependencies": "pnpm exec tsx ./build.ts dependencies",
+        "test": "pnpm exec tsx ./build.ts test && pnpm clean-debug-info",
+        "update-npm-dependencies": "pnpm exec tsx ./build.ts update-npm-dependencies"
+    },
+    "dependencies": {
+        "@layerzerolabs/protocol-v2-sui-contracts": "workspace:*"
+    },
+    "devDependencies": {
+        "@layerzerolabs/build-utils-sui": "workspace:*",
+        "@layerzerolabs/vm-tooling-sui": "workspace:*",
+        "tsx": "catalog:"
+    },
+    "publishConfig": {
+        "access": "restricted",
+        "registry": "https://registry.npmjs.org/"
+    },
+    "implicitDependencies": {
+        "@layerzerolabs/protocol-v2-sui-contracts": "workspace:*"
+    }
+}

@@ -1,0 +1,27 @@
+#include "../../protocol/core/baseStorage.fc";
+#include "../baseOApp/storage.fc";
+
+;; required object name
+const int Router::NAME = "router"u;
+
+;; field names
+const int Router::baseStorage = 0;
+const int Router::baseOAppStorage = 1;
+const int Router::id = 2;
+
+;; @owner oApp owner EOA
+cell Router::New(int owner, int controllerAddress, int eid, int id, cell endpointCode, cell channelCode) inline method_id {
+    return cl::declare(
+        Router::NAME,
+        unsafeTuple([
+            [cl::t::objRef, BaseStorage::New(owner)], ;; Router::baseStorage
+            [cl::t::objRef, BaseOApp::New(
+                controllerAddress,
+                eid,
+                endpointCode,
+                channelCode
+            )], ;; Router::baseOAppStorage
+            [cl::t::uint32, id] ;; Router::id
+        ])
+    );
+}

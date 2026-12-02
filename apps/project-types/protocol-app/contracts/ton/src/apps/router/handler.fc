@@ -1,0 +1,98 @@
+#include "../../classes/lz/Packet.fc";
+#include "../../classes/lz/Path.fc";
+#include "../../classes/msgdata/CounterIncrement.fc";
+#include "../../classes/msgdata/ExtendedMd.fc";
+#include "../../classes/msgdata/Nonce.fc";
+#include "../../classes/msgdata/OptionsV1.fc";
+#include "../../classes/msgdata/MdObj.fc";
+#include "../../classes/msgdata/PacketId.fc";
+#include "../../classes/msgdata/SetAddress.fc";
+#include "../../classes/msgdata/SetPeer.fc";
+#include "../../funC++/handlerCore.fc";
+#include "../../funC++/baseInterface.fc";
+#include "../../protocol/channel/interface.fc";
+#include "../../protocol/interfaces.fc";
+#include "../../protocol/msglibs/BytesEncoder.fc";
+#include "../../classes/msgdata/LzSend.fc";
+
+#include "interface.fc";
+#include "storage.fc";
+#include "RouterInput.fc";
+
+#include "../baseOApp/handler.fc";
+#include "../../funC++/classlib.fc";
+#include "../../protocol/core/abstract/protocolHandler.fc";
+#include "../../protocol/msglibs/BytesDecoder.fc";
+
+;;; ================STORAGE FUNCTIONS=====================
+cell getBaseOAppStorage() impure method_id {
+    return getContractStorage().cl::get<objRef>(Router::baseOAppStorage);
+}
+
+cell setBaseOAppStorage(cell $storage, cell $newBaseOAppStorage) {
+    return $storage.cl::set(Router::baseOAppStorage, $newBaseOAppStorage);
+}
+
+;;; ================INTERFACE FUNCTIONS=====================
+
+(cell, tuple) _initialize(cell $md) impure inline {
+    return preamble();
+}
+
+;;; ================PERMISSION FUNCTIONS=====================
+
+() _checkPermissions(int op, cell $md) impure inline {
+    ;; Check for custom ops first, then *must* call the baseOAppCheckPermissions
+    if (
+        (op == Router::OP::SEND)
+        | (op == OP::ForceAbort)
+    ) {
+        return ();
+    } else {
+        return _oAppCheckPermissions(op, $md);
+    }
+}
+
+;;; ==========================HANDLERS=====================================
+
+;;; =============== Send flow handlers ==============
+
+;; counter increment
+;; in: external from user
+;; out: endpoint/handler.fc/send
+;; @out_md lzSend
+tuple sendMessage(cell $RouterInput) impure inline {
+    (cell $storage, tuple actions) = preamble();
+
+    actions = _lzSend(
+        $RouterInput.cl::get<uint32>(RouterInput::dstEid),
+        $RouterInput.cl::get<uint8>(RouterInput::msgType),
+        $RouterInput.cl::get<coins>(RouterInput::nativeFee),
+        $RouterInput.cl::get<coins>(RouterInput::zroFee),
+        $RouterInput.cl::get<objRef>(RouterInput::extraOptions),
+        $RouterInput.cl::get<objRef>(RouterInput::message),
+        0,
+        cl::nullObject(),
+        actions
+    );
+
+    return actions;
+}
+
+;;; ============== Custom inside handlers ====================
+
+(cell, tuple) _sendCallback(cell $storage, tuple actions, cell $messagingReceipt) impure inline {
+    return ($storage, actions);
+}
+
+tuple _lzReceivePrepare(cell $storage, tuple actions, cell $packet) impure inline method_id {
+    return actions;
+}
+
+(cell, tuple, int) _lzReceiveExecute(cell $storage, tuple actions, cell $packet) impure inline {
+    return (
+        $storage,
+        actions,
+        true
+    );
+}

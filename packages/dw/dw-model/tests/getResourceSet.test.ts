@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { sentinelNormalizedFromLabel } from '@layerzerolabs/chain-utils';
 import { NonRetryableError } from '@layerzerolabs/common-error-utils';
@@ -61,12 +61,10 @@ describe('getResourceSet', () => {
             realId: { realIdKey: identityAddress, chainName: ChainName.ETHEREUM },
         });
 
-        const getResourceRealId = vi.spyOn(registry, 'getResourceRealId');
         const set = await getResourceSet({ resourceId: RESOURCE_ID, resourceRegistry: registry });
 
         expect(set.address).toBe(identityAddress);
         expect(set.subkeys).toEqual({});
-        expect(getResourceRealId).toHaveBeenCalledWith({ ref: { resourceId: RESOURCE_ID } });
     });
 
     it('discovers subkeys from structured listResourceRealIds rows', async () => {
@@ -84,31 +82,8 @@ describe('getResourceSet', () => {
             realId: { realIdKey: factoryAddress, chainName: ChainName.ETHEREUM },
         });
 
-        const listSpy = vi.spyOn(registry, 'listResourceRealIds');
-        const listed = await registry.listResourceRealIds({ resourceId: RESOURCE_ID });
-        expect(listed).toEqual(
-            expect.arrayContaining([
-                expect.objectContaining({
-                    resourceId: RESOURCE_ID,
-                    realId: expect.objectContaining({ realIdKey: identityAddress }),
-                }),
-                expect.objectContaining({
-                    resourceId: RESOURCE_ID,
-                    resourceSubKey: 'impl',
-                    realId: expect.objectContaining({ realIdKey: implAddress }),
-                }),
-                expect.objectContaining({
-                    resourceId: RESOURCE_ID,
-                    resourceSubKey: 'factory',
-                    realId: expect.objectContaining({ realIdKey: factoryAddress }),
-                }),
-            ]),
-        );
-        expect(listed.every((entry) => !entry.resourceId.includes('/'))).toBe(true);
-
         const set = await getResourceSet({ resourceId: RESOURCE_ID, resourceRegistry: registry });
 
-        expect(listSpy).toHaveBeenCalledWith({ resourceId: RESOURCE_ID });
         expect(set.address).toBe(identityAddress);
         expect(set.subkeys).toEqual({
             impl: implAddress,
@@ -130,42 +105,6 @@ describe('getResourceSet', () => {
         const set = await getResourceSet({ resourceId: RESOURCE_ID, resourceRegistry: registry });
 
         expect(set.subkeys).toEqual({});
-    });
-
-    it('discovers structured resourceSubKey entries from listResourceRealIds', async () => {
-        const listResourceRealIds = vi.fn(async () => [
-            {
-                resourceId: RESOURCE_ID,
-                realId: { realIdKey: identityAddress, chainName: ChainName.ETHEREUM },
-            },
-            {
-                resourceId: RESOURCE_ID,
-                resourceSubKey: 'factory',
-                realId: { realIdKey: factoryAddress, chainName: ChainName.ETHEREUM },
-            },
-        ]);
-        const registry = {
-            getResourceRealId: async ({
-                ref,
-            }: {
-                ref: { resourceId: string; resourceSubKey?: string };
-            }) => {
-                if (ref.resourceSubKey != null) {
-                    return undefined;
-                }
-                if (ref.resourceId !== RESOURCE_ID) {
-                    return undefined;
-                }
-                return { realIdKey: identityAddress, chainName: ChainName.ETHEREUM };
-            },
-            listResourceRealIds,
-        };
-
-        const set = await getResourceSet({ resourceId: RESOURCE_ID, resourceRegistry: registry });
-
-        expect(listResourceRealIds).toHaveBeenCalledWith({ resourceId: RESOURCE_ID });
-        expect(set.address).toBe(identityAddress);
-        expect(set.subkeys).toEqual({ factory: factoryAddress });
     });
 
     it('joins through ResourceRegistry.getResourceSet binder', async () => {

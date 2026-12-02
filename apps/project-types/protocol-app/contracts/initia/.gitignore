@@ -1,0 +1,8 @@
+**/sources/**/*.move
+tests
+!/oapps/oft/sources/oft_implementation/oft_adapter_coin.move
+!/oapps/oft/sources/oft_implementation/oft_coin.move
+!/endpoint_v2_common/sources/native_token.move
+!/deployer/sources/*.move
+!/workers/dvn/sources/dvn.move
+.aptos-sources-copied.json

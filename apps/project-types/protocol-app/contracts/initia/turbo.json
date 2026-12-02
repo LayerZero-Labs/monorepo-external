@@ -1,0 +1,16 @@
+{
+    "extends": ["//"],
+    "tasks": {
+        "build": {
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "!**/*.md",
+                "!**/LICENSE",
+                "!turbo-snapshot.lock.json",
+                "$TURBO_ROOT$/apps/project-types/protocol-app/contracts/aptos/**/{sources,tests}/**/*.move",
+                "!$TURBO_ROOT$/apps/project-types/protocol-app/contracts/aptos/**/build/**"
+            ],
+            "outputs": ["**/build/**"]
+        }
+    }
+}

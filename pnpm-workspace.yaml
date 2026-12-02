@@ -120,8 +120,11 @@ catalogs:
     '@solana/spl-token': ^0.4.13
     '@solana/web3.js': 1.99.0
     '@stellar/stellar-sdk': ^16.4.0
+    '@ton/blueprint': 0.29.0
     '@ton/core': ^0.59.0
     '@ton/crypto': 3.3.0
+    '@ton/sandbox': 0.27.1
+    '@ton/test-utils': 0.5.0
     '@types/bn.js': ^5.1.6
     '@types/chai': ^4.3.16
     '@types/command-line-args': ^5.0.0
@@ -136,6 +139,7 @@ catalogs:
     '@types/react-dom': 19.2.3
     '@types/semver': ^7.5.4
     '@types/string-format': ^2.0.0
+    '@types/tmp': ^0.2.6
     '@typescript-eslint/eslint-plugin': ^8.31.1
     '@typescript-eslint/parser': ^8.31.1
     '@typescript/typescript6': ^6.0.2
@@ -194,6 +198,7 @@ catalogs:
     string-format: ^2.0.0
     tiny-invariant: 1.3.1
     tinypool: ^2.1.2
+    tmp: ^0.2.7
     toml: ^5.0.1
     ts-jest: ^29.3.1
     ts-node: ^10.9.2
@@ -345,6 +350,7 @@ allowBuilds:
   '@stellar/stellar-sdk': false
   '@swc/core': true
   bufferutil: true
+  core-js-pure: true
   cpu-features: false
   es5-ext: false
   esbuild: true

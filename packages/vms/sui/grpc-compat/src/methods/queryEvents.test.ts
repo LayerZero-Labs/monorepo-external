@@ -650,7 +650,7 @@ describe('queryEvents', () => {
             );
         });
 
-        it('skips the redundant startCheckpoint search when resuming ascending from a cursor', async () => {
+        it('keeps the time window end bound when resuming ascending from a cursor', async () => {
             const getTransaction = vi.fn().mockResolvedValue({
                 response: { transaction: { checkpoint: 4n } },
             });
@@ -683,12 +683,9 @@ describe('queryEvents', () => {
                 undefined,
             );
 
-            // Only the endCheckpoint binary search should run when resuming ascending — the
-            // resume watermark's `after` already supersedes startCheckpoint.
             expect(listEvents).toHaveBeenNthCalledWith(
                 2,
                 expect.objectContaining({
-                    startCheckpoint: undefined,
                     endCheckpoint: 7n,
                     options: expect.objectContaining({ after: watermarkCursor }),
                 }),
@@ -696,7 +693,7 @@ describe('queryEvents', () => {
             );
         });
 
-        it('skips the redundant endCheckpoint search when resuming descending from a cursor', async () => {
+        it('keeps the time window start bound when resuming descending from a cursor', async () => {
             const getTransaction = vi.fn().mockResolvedValue({
                 response: { transaction: { checkpoint: 6n } },
             });
@@ -729,13 +726,10 @@ describe('queryEvents', () => {
                 undefined,
             );
 
-            // Only the startCheckpoint binary search should run when resuming descending — the
-            // resume watermark's `before` already supersedes endCheckpoint.
             expect(listEvents).toHaveBeenNthCalledWith(
                 2,
                 expect.objectContaining({
                     startCheckpoint: 2n,
-                    endCheckpoint: undefined,
                     options: expect.objectContaining({ before: watermarkCursor }),
                 }),
                 expect.anything(),

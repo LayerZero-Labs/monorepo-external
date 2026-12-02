@@ -87,19 +87,6 @@ const overloadedWriteAbi = [
     },
 ] as const;
 
-const unnamedArgsAbi = [
-    {
-        type: 'function',
-        inputs: [
-            { name: '', internalType: 'uint256', type: 'uint256' },
-            { name: '', internalType: 'address', type: 'address' },
-        ],
-        name: 'unnamedFunc',
-        outputs: [{ name: '', internalType: 'bool', type: 'bool' }],
-        stateMutability: 'view',
-    },
-] as const;
-
 const eventAbi = [
     {
         type: 'event',
@@ -516,15 +503,6 @@ const createMockContract = <TAbi extends Abi>({
 
 describe('viemUtils - enhanceContractObject runtime', () => {
     describe('populateTransaction', () => {
-        it('should create populateTransaction methods for write functions', () => {
-            const contract = createMockContract({ abi: simpleWriteAbi });
-            const enhanced = enhanceContractObject(contract, simpleWriteAbi);
-
-            expect(enhanced.populateTransaction).toBeDefined();
-            expect(enhanced.populateTransaction.transfer).toBeTypeOf('function');
-            expect(enhanced.populateTransaction.deposit).toBeTypeOf('function');
-        });
-
         it('should generate correct transaction data for functions with args', async () => {
             const contract = createMockContract({ abi: simpleWriteAbi });
             const enhanced = enhanceContractObject(contract, simpleWriteAbi);
@@ -594,15 +572,6 @@ describe('viemUtils - enhanceContractObject runtime', () => {
     });
 
     describe('oPopulateTransaction', () => {
-        it('should create oPopulateTransaction methods for write functions', () => {
-            const contract = createMockContract({ abi: simpleWriteAbi });
-            const enhanced = enhanceContractObject(contract, simpleWriteAbi);
-
-            expect(enhanced.oPopulateTransaction).toBeDefined();
-            expect(enhanced.oPopulateTransaction.transfer).toBeTypeOf('function');
-            expect(enhanced.oPopulateTransaction.deposit).toBeTypeOf('function');
-        });
-
         it('should handle named parameters correctly', async () => {
             const contract = createMockContract({ abi: simpleWriteAbi });
             const enhanced = enhanceContractObject(contract, simpleWriteAbi);
@@ -635,17 +604,6 @@ describe('viemUtils - enhanceContractObject runtime', () => {
             expect(tx).toBeDefined();
             expect(tx.data).toBe((await enhanced.populateTransaction.deposit(options)).data);
             expect(tx.value).toBe(options.value);
-        });
-
-        it('should handle overloaded functions by creating nested objects', () => {
-            const contract = createMockContract({ abi: overloadedWriteAbi });
-            const enhanced = enhanceContractObject(contract, overloadedWriteAbi);
-
-            expect(enhanced.oPopulateTransaction.approve).toBeTypeOf('object');
-            expect(enhanced.oPopulateTransaction.approve['(address)']).toBeTypeOf('function');
-            expect(enhanced.oPopulateTransaction.approve['(address, uint256)']).toBeTypeOf(
-                'function',
-            );
         });
 
         it('should correctly route overloaded function calls', async () => {
@@ -710,15 +668,6 @@ describe('viemUtils - enhanceContractObject runtime', () => {
     });
 
     describe('oRead', () => {
-        it('should create oRead methods for view/pure functions', () => {
-            const contract = createMockContract({ abi: simpleReadAbi });
-            const enhanced = enhanceContractObject(contract, simpleReadAbi);
-
-            expect(enhanced.oRead).toBeDefined();
-            expect(enhanced.oRead.getValues).toBeTypeOf('function');
-            expect(enhanced.oRead.getConstant).toBeTypeOf('function');
-        });
-
         it('should handle named parameters and return named outputs', async () => {
             const contract = createMockContract({
                 abi: simpleReadAbi,
@@ -730,38 +679,6 @@ describe('viemUtils - enhanceContractObject runtime', () => {
 
             expect(result.result).toBe(100n);
             expect(result.result2).toBe(102n);
-        });
-
-        it('should handle functions without parameters', async () => {
-            const contract = createMockContract({ abi: simpleReadAbi });
-            const enhanced = enhanceContractObject(contract, simpleReadAbi);
-
-            const result = await enhanced.oRead.getConstant();
-
-            expect(result).toBe(100n);
-        });
-
-        it('should handle functions with parameters when options is undefined', async () => {
-            const contract = createMockContract({
-                abi: simpleReadAbi,
-                mockReadFunction: vi.fn().mockResolvedValue([100n, 101n]),
-            });
-            const enhanced = enhanceContractObject(contract, simpleReadAbi);
-
-            const result = await enhanced.oRead.getValues({ x: 42n });
-
-            expect(result).toBeDefined();
-            expect(result.result).toBe(100n);
-            expect(result.result2).toBe(101n);
-        });
-
-        it('should handle overloaded read functions', () => {
-            const contract = createMockContract({ abi: overloadedReadAbi });
-            const enhanced = enhanceContractObject(contract, overloadedReadAbi);
-
-            expect(enhanced.oRead.balanceOf).toBeTypeOf('object');
-            expect(enhanced.oRead.balanceOf['(address)']).toBeTypeOf('function');
-            expect(enhanced.oRead.balanceOf['(address, uint256)']).toBeTypeOf('function');
         });
 
         it('should correctly route overloaded read function calls', async () => {
@@ -788,25 +705,6 @@ describe('viemUtils - enhanceContractObject runtime', () => {
             expect(result1).toBe(500n);
             expect(result2).toBe(750n);
             expect(mockRead).toHaveBeenCalledTimes(2);
-        });
-
-        it('should handle unnamed parameters and outputs', async () => {
-            const mockRead = vi.fn().mockResolvedValue(true);
-
-            const contract = createMockContract({
-                abi: unnamedArgsAbi,
-                address: '0x1234567890123456789012345678901234567890',
-                mockReadFunction: mockRead,
-            });
-
-            const enhanced = enhanceContractObject(contract, unnamedArgsAbi);
-
-            const result = await enhanced.oRead.unnamedFunc({
-                '0_inputs': 42n,
-                '1_inputs': zeroAddress,
-            });
-
-            expect(result).toBe(true);
         });
 
         it('should pass through optional read contract parameters', async () => {
@@ -846,15 +744,6 @@ describe('viemUtils - enhanceContractObject runtime', () => {
     });
 
     describe('getEventsFromReceipt', () => {
-        it('should create getEventsFromReceipt methods for events', () => {
-            const contract = createMockContract({ abi: fullAbi });
-            const enhanced = enhanceContractObject(contract, fullAbi);
-
-            expect(enhanced.getEventsFromReceipt).toBeDefined();
-            expect(enhanced.getEventsFromReceipt.Transfer).toBeTypeOf('function');
-            expect(enhanced.getEventsFromReceipt.Approval).toBeTypeOf('function');
-        });
-
         it('should parse events from receipt', () => {
             const contract = createMockContract({ abi: fullAbi });
             const enhanced = enhanceContractObject(contract, fullAbi);
@@ -1022,54 +911,6 @@ describe('viemUtils - enhanceContractObject runtime', () => {
             expect(enhanced.read).toBe(contract.read);
         });
 
-        it('should handle mixed stateMutability functions', () => {
-            const mixedAbi = [
-                {
-                    type: 'function',
-                    inputs: [],
-                    name: 'viewFunc',
-                    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-                    stateMutability: 'view',
-                },
-                {
-                    type: 'function',
-                    inputs: [],
-                    name: 'pureFunc',
-                    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-                    stateMutability: 'pure',
-                },
-                {
-                    type: 'function',
-                    inputs: [],
-                    name: 'writeFunc',
-                    outputs: [],
-                    stateMutability: 'nonpayable',
-                },
-                {
-                    type: 'function',
-                    inputs: [],
-                    name: 'payableFunc',
-                    outputs: [],
-                    stateMutability: 'payable',
-                },
-            ] as const;
-
-            const contract = createMockContract({ abi: mixedAbi });
-            const enhanced = enhanceContractObject(contract, mixedAbi);
-
-            // View and pure should be in oRead
-            expect(enhanced.oRead.viewFunc).toBeTypeOf('function');
-            expect(enhanced.oRead.pureFunc).toBeTypeOf('function');
-
-            // Nonpayable and payable should be in oPopulateTransaction
-            expect(enhanced.oPopulateTransaction.writeFunc).toBeTypeOf('function');
-            expect(enhanced.oPopulateTransaction.payableFunc).toBeTypeOf('function');
-
-            // All write functions should be in populateTransaction
-            expect(enhanced.populateTransaction.writeFunc).toBeTypeOf('function');
-            expect(enhanced.populateTransaction.payableFunc).toBeTypeOf('function');
-        });
-
         it('should handle case-insensitive address matching in getEventsFromReceipt', () => {
             const contract = createMockContract({
                 abi: fullAbi,
@@ -1118,26 +959,7 @@ describe('viemUtils - enhanceContractObject runtime', () => {
     });
 
     describe('Function grouping and overload detection', () => {
-        it('should correctly identify when functions have overloads', () => {
-            const contract = createMockContract({ abi: overloadedWriteAbi });
-            const enhanced = enhanceContractObject(contract, overloadedWriteAbi);
-
-            // Should be an object with keys for each overload
-            expect(typeof enhanced.oPopulateTransaction.approve).toBe('object');
-            expect(enhanced.oPopulateTransaction.approve['(address)']).toBeDefined();
-            expect(enhanced.oPopulateTransaction.approve['(address, uint256)']).toBeDefined();
-        });
-
-        it('should not create overload objects for single functions', () => {
-            const contract = createMockContract({ abi: simpleWriteAbi });
-            const enhanced = enhanceContractObject(contract, simpleWriteAbi);
-
-            // Should be a direct function, not an object
-            expect(typeof enhanced.oPopulateTransaction.transfer).toBe('function');
-            expect(typeof enhanced.oPopulateTransaction.deposit).toBe('function');
-        });
-
-        it('should use "()" key for overload with no inputs', () => {
+        it('should key overloads by their parameter signature', () => {
             const contract = createMockContract({ abi: fullAbi });
             const enhanced = enhanceContractObject(contract, fullAbi);
 

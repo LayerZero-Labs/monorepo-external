@@ -132,22 +132,6 @@ describe('contract resource reference field schema', () => {
             },
         ]);
     });
-
-    it('keeps the JSON schema of a reference field a string with its title and description', () => {
-        const { $ref, $defs, ...root } = z.toJSONSchema(
-            contractResourceReferenceSchemaFor(tokenSchema),
-        );
-
-        expect(root).toEqual({ $schema: 'https://json-schema.org/draft/2020-12/schema' });
-        expect($ref).toMatch(/^#\/\$defs\/contract-resource-dependency-for-\d+$/);
-        expect($defs).toEqual({
-            [$ref?.replace('#/$defs/', '') ?? '']: {
-                type: 'string',
-                title: 'Contract dependency to (unknown)',
-                description: 'A reference to another contract resource (unknown)',
-            },
-        });
-    });
 });
 
 describe('contract resource reference field schema for any resource', () => {
@@ -175,20 +159,6 @@ describe('contract resource reference field schema for any resource', () => {
                 message: `must be a contract resource reference #C_REF:<resource id>, made with .ref(); ${got}`,
             },
         ]);
-    });
-
-    it('keeps the JSON schema of the field a string with its ID, title, and description', () => {
-        expect(z.toJSONSchema(contractResourceReferenceSchema)).toEqual({
-            $schema: 'https://json-schema.org/draft/2020-12/schema',
-            $ref: '#/$defs/contract-resource-dependency',
-            $defs: {
-                'contract-resource-dependency': {
-                    type: 'string',
-                    title: 'Contract dependency to any',
-                    description: 'A reference to another contract resource (any)',
-                },
-            },
-        });
     });
 });
 

@@ -1,0 +1,26 @@
+{
+    "name": "@layerzerolabs/protocol-v2-sui-contracts",
+    "version": "0.0.0",
+    "private": false,
+    "license": "LZBL-1.3",
+    "files": [
+        "**/sources/**",
+        "**/Move.toml",
+        "**/Move.lock"
+    ],
+    "scripts": {
+        "build": "pnpm exec tsx ./build.ts build",
+        "clean": "rm -rf node_modules .turbo && find . -type d \\( -name build -o -name dependencies \\) -exec rm -rf {} +",
+        "clean-debug-info": "find . \\( -path \"*/debug_info/package.json\" -o -path \"*/debug_info/*/package.json\" \\) -type f -delete",
+        "test": "pnpm exec tsx ./build.ts test && pnpm clean-debug-info"
+    },
+    "devDependencies": {
+        "@layerzerolabs/build-utils-sui": "workspace:*",
+        "@layerzerolabs/vm-tooling-sui": "workspace:*",
+        "tsx": "catalog:"
+    },
+    "publishConfig": {
+        "access": "restricted",
+        "registry": "https://registry.npmjs.org/"
+    }
+}

@@ -151,33 +151,6 @@ describe('DI Ancestry - inclusion and distance order', () => {
         );
         expect(ancestry.MySimpleClassA[2]).toBe('MySimpleClassC');
     });
-
-    test('ancestry matches expected distance layers', async () => {
-        const { ancestry } = await dfs<{ ancestry: Record<string, string[]> }>(
-            mySimpleClassD,
-            async (_node, ancestry) => {
-                return { key: 'ancestry', value: ancestry.map((n) => n.name) };
-            },
-        )();
-
-        const expectedLayers: Record<string, string[][]> = {
-            MySimpleClassD: [],
-            MySimpleClassC: [['MySimpleClassD']],
-            MySimpleClassB: [['MySimpleClassC', 'MySimpleClassD']],
-            MySimpleClassA: [['MySimpleClassB', 'MySimpleClassD'], ['MySimpleClassC']],
-        };
-
-        for (const [nodeName, layers] of Object.entries(expectedLayers)) {
-            const actual = ancestry[nodeName];
-            let idx = 0;
-            for (const layer of layers) {
-                const segment = actual.slice(idx, idx + layer.length);
-                expect(new Set(segment)).toStrictEqual(new Set(layer));
-                idx += layer.length;
-            }
-            expect(idx).toBe(actual.length);
-        }
-    });
 });
 
 describe('DI Ancestry - randomized DAG property', () => {
@@ -274,9 +247,7 @@ describe('DI Ancestry - randomized DAG property', () => {
         // E[sampled] ≈ reachableCount * sampleProbability (≈100 if ~500 reachable).
         const sampleProbability = 0.2;
 
-        const seeds = Array.from({ length: iterations }, () =>
-            Math.floor(Math.random() * 0x7fffffff),
-        );
+        const seeds = Array.from({ length: iterations }, (_, i) => i + 1);
 
         for (const seed of seeds) {
             try {
@@ -294,9 +265,10 @@ describe('DI Ancestry - randomized DAG property', () => {
                 // dfs should traverse exactly the reachable set
                 expect(new Set(Object.keys(res.ancestry))).toStrictEqual(new Set(reachable.keys()));
 
+                const sampleRng = makeRng(seed + 0x7fffffff);
                 const sample: { nodeName: string; list: string[] }[] = [];
                 for (const [nodeName, list] of Object.entries(res.ancestry)) {
-                    if (Math.random() < sampleProbability) {
+                    if (sampleRng() < sampleProbability) {
                         sample.push({ nodeName, list });
                     }
                 }

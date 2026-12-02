@@ -1,0 +1,12 @@
+{
+    "extends": "@layerzerolabs/typescript-configuration/tsconfig.base.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "incremental": false,
+        "noUnusedLocals": false,
+        "noUnusedParameters": false,
+        "types": ["node", "vitest/globals"]
+    },
+    "include": ["wrappers/**/*", "tests/**/*", "scripts/**/*", "*.config.ts"],
+    "exclude": ["node_modules", "build"]
+}

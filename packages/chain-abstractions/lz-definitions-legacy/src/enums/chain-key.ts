@@ -653,6 +653,7 @@ export enum ChainKey {
     HASHKEY = 'hashkey',
     ONEMONEY = 'onemoney',
     RITUAL = 'ritual',
+    ALPEN = 'alpen',
     ZEROINTEROP = 'zerointerop',
 
     ALPEN_TESTNET = 'alpen-testnet',

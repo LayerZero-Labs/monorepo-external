@@ -1,0 +1,15 @@
+[package]
+name = "OFTCommon"
+version = "0.0.1"
+edition = "2024.beta"
+license = "MIT"
+
+[dependencies]
+Call = { local = "./dependencies/call" }
+
+[addresses]
+oft_common = "0x0"
+
+[dev-dependencies]
+
+[dev-addresses]

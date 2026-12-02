@@ -1,0 +1,1 @@
+module oft::oft_adapter_coin { }

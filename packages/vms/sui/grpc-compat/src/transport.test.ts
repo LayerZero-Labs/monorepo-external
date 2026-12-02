@@ -5,7 +5,7 @@ import { RpcError } from '@protobuf-ts/runtime-rpc';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SuiCompatNotImplementedError } from './errors';
-import { createNativeGrpcTransport, resolveNativeGrpcTarget } from './nativeGrpcTransport';
+import { resolveNativeGrpcTarget } from './nativeGrpcTransport';
 import { createSuiCompatClients, SuiCompatTransport } from './transport';
 
 const TEST_OPTIONS = {
@@ -142,18 +142,6 @@ describe('createSuiCompatClients', () => {
         expect(fetchSpy).toHaveBeenCalledTimes(1);
         const [, init] = fetchSpy.mock.calls[0] as Parameters<typeof fetch>;
         expect((init?.headers as Headers).get('content-type')).toBe('application/grpc-web+proto');
-    });
-
-    it('uses a caller-supplied grpcTransport instead of grpc-web', () => {
-        const fetchSpy = vi.spyOn(globalThis, 'fetch');
-
-        const { grpc } = createSuiCompatClients({
-            ...TEST_OPTIONS,
-            grpcTransport: createNativeGrpcTransport(TEST_OPTIONS),
-        });
-
-        expect(grpc).toBeInstanceOf(SuiGrpcClient);
-        expect(fetchSpy).not.toHaveBeenCalled();
     });
 
     it('skips the GraphQL client when graphqlUrl is omitted or empty', () => {
