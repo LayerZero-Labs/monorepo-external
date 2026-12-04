@@ -4046,6 +4046,14 @@ export const CHAIN_KEY_ALIAS_CONFIG = {
             },
         ],
     },
+    [ChainKey.TELCOIN]: {
+        aliases: [
+            {
+                environment: Environment.MAINNET,
+                name: ChainName.TELCOIN,
+            },
+        ],
+    },
 } as const satisfies Record<ChainKey, { aliases: { name: ChainName; environment: Environment }[] }>;
 
 export const resolveChainKey = (chainName: ChainName, environment: Environment): ChainKey => {

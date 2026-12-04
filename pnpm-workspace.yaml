@@ -393,6 +393,8 @@ overrides:
   axios@^0: ^0.34.0
   axios@^1: ^1.20.0
   cmdk>@types/react: 19.2.6
+  cross-spawn@6: 6.0.10
+  cross-spawn@7: 7.1.2
   elliptic: ^6.6.1
   es-toolkit@1: ^1.53.1
   ethers@^5: ^5.8.0
@@ -444,7 +446,7 @@ overrides:
   vite@^7: ^7.3.8
   wrap-ansi: 7.0.0
   ws@^7: ^7.5.14
-  ws@^8: ^8.21.0
+  ws@^8: ^8.23.0
   zod@^4: 4.6.7
   http-cache-semantics@4: 4.3.0
   fflate@0.4: 0.4.9

@@ -2152,6 +2152,14 @@ export const staticConfig: StaticConfig = {
         symbol: 'ZRO',
         chainLayer: 1,
     },
+    [ChainName.TELCOIN]: {
+        addressSizeInBytes: 20,
+        decimals: EVM_DECIMALS,
+        mptBaseGas: 195000,
+        fpBaseGas: 195000,
+        symbol: 'TEL',
+        chainLayer: 1,
+    },
 };
 
 export const isArbStackChain = (chainName: ChainName): boolean => {

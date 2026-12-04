@@ -110,6 +110,7 @@ export class StaticChainConfigs {
         ChainName.STELLAR,
         ChainName.CANTON,
         ChainName.ALPEN,
+        ChainName.TELCOIN,
         ChainName.ZEROINTEROP,
     ];
 

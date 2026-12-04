@@ -294,6 +294,7 @@ export enum ChainName {
     MEMECORE = 'memecore',
     OPN = 'opn',
     ALPEN = 'alpen',
+    TELCOIN = 'telcoin',
     ZEROINTEROP = 'zerointerop',
 }
 
@@ -1076,6 +1077,8 @@ export enum ChainKey {
     //alpen
     ALPEN = 'alpen',
     ALPEN_TESTNET = 'alpen-testnet',
+    //telcoin
+    TELCOIN = 'telcoin',
     //zero
     ZEROINTEROP = 'zerointerop',
     ZEROINTEROP_TESTNET = 'zerointerop-testnet',
@@ -1391,6 +1394,7 @@ export const CHAIN_NAME_TO_CHAIN_TYPE = {
     memecore: ChainType.EVM,
     opn: ChainType.EVM,
     alpen: ChainType.EVM,
+    telcoin: ChainType.EVM,
     zerointerop: ChainType.EVM,
 } as const satisfies Record<ChainName, ChainType>;
 

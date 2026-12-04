@@ -384,6 +384,7 @@ export const ENVIRONMENT: { [endpointId in EndpointId]: Environment } = {
     [EndpointId.ONEMONEY_V2_MAINNET]: Environment.MAINNET,
     [EndpointId.RITUAL_V2_MAINNET]: Environment.MAINNET,
     [EndpointId.ALPEN_V2_MAINNET]: Environment.MAINNET,
+    [EndpointId.TELCOIN_V2_MAINNET]: Environment.MAINNET,
     [EndpointId.ZEROINTEROP_V2_MAINNET]: Environment.MAINNET,
 
     // non evm

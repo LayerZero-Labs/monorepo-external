@@ -361,6 +361,7 @@ export enum EvmChain {
     HASHKEY = 'hashkey',
 
     ALPEN = 'alpen',
+    TELCOIN = 'telcoin',
 
     ZEROINTEROP = 'zerointerop',
 }

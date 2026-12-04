@@ -654,6 +654,7 @@ export enum ChainKey {
     ONEMONEY = 'onemoney',
     RITUAL = 'ritual',
     ALPEN = 'alpen',
+    TELCOIN = 'telcoin',
     ZEROINTEROP = 'zerointerop',
 
     ALPEN_TESTNET = 'alpen-testnet',
