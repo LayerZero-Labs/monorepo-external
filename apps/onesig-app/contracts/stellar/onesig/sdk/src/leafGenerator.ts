@@ -86,7 +86,7 @@ export const toOneSigSelfCall = (oneSigAddress: string, calls: StellarCall[]): S
         throw new Error('A Stellar OneSig self-call cannot carry subInvocations');
     }
     if (calls[0].functionName === 'execute_transaction') {
-        assertExecuteTransactionArgs(calls[0].args, 'calls[0].args');
+        assertExecuteTransactionArgs(calls[0].args, { path: 'calls[0].args', oneSigAddress });
     }
     return calls[0];
 };

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { encodeLeaf } from '@layerzerolabs/onesig-core';
 
 import {
+    assertExecuteTransactionArgs,
     createExecuteTransactionCall,
     createSetSeedCall,
     STELLAR_NATIVE_CALLS_TEST_VECTOR,
@@ -94,14 +95,43 @@ describe('native calls in a Stellar leaf', () => {
         expect(leaf.calls[0].functionName).toBe('execute_transaction');
     });
 
-    test('a self-call mixed with other calls is rejected', () => {
+    test('a self-call cannot be combined with other calls', () => {
         const setSeed = createSetSeedCall(Buffer.alloc(32, 9), oneSigAddress);
         expect(() => leafHash([setSeed, nativeCalls[0]])).toThrow(
             'A Stellar OneSig self-call must be the only call in its leaf',
         );
+        expect(() => leafHash([wrappedCall, nativeCalls[0]])).toThrow(
+            'A Stellar OneSig self-call must be the only call in its leaf',
+        );
     });
 
-    test('a self-call with subInvocations is rejected', () => {
+    test('any inner self-call inside pre-wrapped execute_transaction is rejected', () => {
+        const setSeed = createSetSeedCall(Buffer.alloc(32, 9), oneSigAddress);
+        const nestedExec = createExecuteTransactionCall(oneSigAddress, [
+            {
+                to: oneSigAddress,
+                func: 'execute_transaction',
+                args: [xdr.ScVal.scvVec([])],
+                sub_invocations: [],
+            },
+        ]);
+        const nestedAdmin = createExecuteTransactionCall(oneSigAddress, [
+            {
+                to: oneSigAddress,
+                func: setSeed.functionName,
+                args: setSeed.args,
+                sub_invocations: [],
+            },
+        ]);
+        expect(() => leafHash([nestedExec])).toThrow(
+            'A Stellar OneSig self-call cannot be nested inside execute_transaction',
+        );
+        expect(() => leafHash([nestedAdmin])).toThrow(
+            'A Stellar OneSig self-call cannot be nested inside execute_transaction',
+        );
+    });
+
+    test('a lone self-call with subInvocations is rejected', () => {
         const setSeed = createSetSeedCall(Buffer.alloc(32, 9), oneSigAddress);
         expect(() =>
             toOneSigSelfCall(oneSigAddress, [{ ...setSeed, subInvocations: [subInvocation] }]),
@@ -218,6 +248,26 @@ describe('native calls in a Stellar leaf', () => {
         );
         expect(() => leafHash([wrapped])).toThrow(
             'Invalid Stellar subInvocation at calls[0].args[0][0].to: expected a contract address, got scAddressTypeAccount',
+        );
+    });
+
+    test('assertExecuteTransactionArgs accepts optional path and oneSigAddress options', () => {
+        expect(() => assertExecuteTransactionArgs([])).toThrow(
+            'Invalid Stellar subInvocation at args: expected one Vec<Call> argument, got 0',
+        );
+        expect(() => assertExecuteTransactionArgs([], { path: 'custom.args' })).toThrow(
+            'Invalid Stellar subInvocation at custom.args: expected one Vec<Call> argument, got 0',
+        );
+        const nested = createExecuteTransactionCall(oneSigAddress, [
+            {
+                to: oneSigAddress,
+                func: 'execute_transaction',
+                args: [xdr.ScVal.scvVec([])],
+                sub_invocations: [],
+            },
+        ]);
+        expect(() => assertExecuteTransactionArgs(nested.args, { oneSigAddress })).toThrow(
+            'A Stellar OneSig self-call cannot be nested inside execute_transaction',
         );
     });
 });

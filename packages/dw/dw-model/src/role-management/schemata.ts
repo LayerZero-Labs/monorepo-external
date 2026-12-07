@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-import { normalizedHexSchema, transactionSchema } from '@layerzerolabs/common-chain-model';
+import {
+    nonZeroAddressSchema,
+    normalizedHexSchema,
+    transactionSchema,
+} from '@layerzerolabs/common-chain-model';
 import { gatedTransactionSchema } from '@layerzerolabs/gated-transaction';
 import { functionSchema } from '@layerzerolabs/zod-utils';
 
@@ -209,3 +213,63 @@ export type CreateBeginAdminTransferTransactionsWithSpecializedInput = z.infer<
 export type CreateAcceptAdminTransferTransactionsWithSpecializedInput = z.infer<
     typeof createAcceptAdminTransferTransactionsWithSpecializedInputSchema
 >;
+
+export const ownershipTransferInputSchema = z.object({
+    newOwner: nonZeroAddressSchema,
+});
+
+const ownershipTransactionsOutputSchema = z.promise(z.array(gatedTransactionSchema()));
+
+export const ownable2StepSchemas = {
+    getOwner: functionSchema({
+        input: z.tuple([]),
+        output: z.promise(normalizedHexSchema),
+    }),
+    getPendingOwner: functionSchema({
+        input: z.tuple([]),
+        output: z.promise(normalizedHexSchema),
+    }),
+    isOwner: functionSchema({
+        input: z.tuple([normalizedHexSchema]),
+        output: z.promise(z.boolean()),
+    }),
+    isOwnershipTransferStartedOrComplete: functionSchema({
+        input: z.tuple([ownershipTransferInputSchema]),
+        output: z.promise(z.boolean()),
+    }),
+    createSetOwnerTransactions: functionSchema({
+        input: z.tuple([ownershipTransferInputSchema]),
+        output: ownershipTransactionsOutputSchema,
+    }),
+    createAcceptOwnerTransactions: functionSchema({
+        input: z.tuple([ownershipTransferInputSchema]),
+        output: ownershipTransactionsOutputSchema,
+    }),
+};
+
+const tokenOwnerTransferInputSchema = z.object({
+    tokenAddress: normalizedHexSchema,
+    newOwner: nonZeroAddressSchema,
+});
+
+const tokenOwnerTransactionsSchema = () =>
+    functionSchema({
+        input: z.tuple([tokenOwnerTransferInputSchema]),
+        output: ownershipTransactionsOutputSchema,
+    });
+
+export const tokenOwnerSchemas = {
+    getTokenOwner: functionSchema({
+        input: z.tuple([]),
+        output: z.promise(normalizedHexSchema.nullable()),
+    }),
+    createSetTokenOwnerTransactions: tokenOwnerTransactionsSchema(),
+};
+
+export const tokenOwner2StepSchemas = {
+    isTokenOwnershipTransferStartedOrComplete: functionSchema({
+        input: z.tuple([tokenOwnerTransferInputSchema]),
+        output: z.promise(z.boolean()),
+    }),
+    createAcceptTokenOwnerTransactions: tokenOwnerTransactionsSchema(),
+};

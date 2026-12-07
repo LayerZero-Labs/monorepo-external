@@ -4,6 +4,8 @@ import { chainNameSchema } from '@layerzerolabs/layerzero-definitions';
 import { functionSchema } from '@layerzerolabs/zod-utils';
 
 import {
+    type PlanFailureReport,
+    planFailureReportSchema,
     plannerBatchSizeSchema,
     wireWorkflowFilterArgsSchema,
     type WireWorkflowOrchestratorResult,
@@ -23,12 +25,13 @@ const commonArgsSchema = z.object({
     // ordered sender preference list
     senderEntityNames: z.array(z.string()).min(1),
     forceSend: z.boolean().optional(),
+    planOnly: z.boolean().optional(),
 });
 
 export type CommonArgs = z.infer<typeof commonArgsSchema>;
 
 export interface WiringPlannerActivityFactoryImpl<T> {
-    createPlan: (customArgs: T, commonArgs: CommonArgs) => Promise<void>;
+    createPlan: (customArgs: T, commonArgs: CommonArgs) => Promise<void | PlanFailureReport>;
     enactPlan: (customArgs: T, commonArgs: CommonArgs) => Promise<void>;
     assertPlan: (customArgs: T, commonArgs: CommonArgs) => Promise<WireWorkflowOrchestratorResult>;
 }
@@ -39,7 +42,7 @@ export const createWiringPlannerActivityFactorySchema = <T extends z.ZodType>(
     return z.object({
         createPlan: functionSchema({
             input: z.tuple([customArgs, commonArgsSchema]),
-            output: z.promise(z.void()),
+            output: z.promise(z.union([z.void(), planFailureReportSchema])),
         }),
         enactPlan: functionSchema({
             input: z.tuple([customArgs, commonArgsSchema]),

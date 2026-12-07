@@ -11,4 +11,7 @@ pub enum OneSigError {
     NonContractInvoke,
     OnlyExecutorOrSigner,
     SignerExecutionProofExpired,
+    InvalidSelfCall,
+    InvalidSelfCallArgs,
+    UnsupportedSelfCall,
 }

@@ -26,8 +26,30 @@ export const wireWorkflowChainStateSchema = wireWorkflowChainResultSchema.extend
 export type WireWorkflowChainState = z.infer<typeof wireWorkflowChainStateSchema>;
 export type WireWorkflowChainResult = z.infer<typeof wireWorkflowChainResultSchema>;
 
+export const planFailureSchema = z.object({
+    error: z.string(),
+    shards: z.array(z.string()),
+    omittedShards: z.number().int().optional(),
+});
+
+export type PlanFailure = z.infer<typeof planFailureSchema>;
+
+export const omittedPlanFailuresSchema = z.object({
+    groups: z.number().int(),
+    shards: z.number().int(),
+});
+
+export const planFailureReportSchema = z.object({
+    planFailures: z.array(planFailureSchema),
+    omittedPlanFailures: omittedPlanFailuresSchema.optional(),
+    planFailuresUrl: z.string().optional(),
+});
+
+export type PlanFailureReport = z.infer<typeof planFailureReportSchema>;
+
 export const wireWorkflowOrchestratorResultSchema = z.object({
     stateByChain: z.partialRecord(chainNameSchema, wireWorkflowChainResultSchema).default({}),
+    ...planFailureReportSchema.partial().shape,
 });
 
 export const wireWorkflowOrchestratorStateSchema = wireWorkflowOrchestratorResultSchema.extend({

@@ -106,16 +106,37 @@ export const assertInvokerContractAuthEntry = (entry: xdr.ScVal, path = 'subInvo
     fail(path, `unknown InvokerContractAuthEntry variant ${name}`);
 };
 
-export const assertExecuteTransactionArgs = (args: xdr.ScVal[], path = 'args') => {
+export interface AssertExecuteTransactionArgsOptions {
+    path?: string;
+    oneSigAddress?: string;
+}
+
+export const assertExecuteTransactionArgs = (
+    args: xdr.ScVal[],
+    options?: AssertExecuteTransactionArgsOptions,
+) => {
+    const path = options?.path ?? 'args';
+    const oneSigAddress = options?.oneSigAddress;
     if (args.length !== 1) {
         fail(path, `expected one Vec<Call> argument, got ${args.length}`);
     }
+    const normalizedOneSig = oneSigAddress
+        ? Address.fromString(oneSigAddress).toString()
+        : undefined;
     asVec(args[0], `${path}[0]`).forEach((call, callIndex) => {
         const callPath = `${path}[0][${callIndex}]`;
         const fields = asStruct(call, callPath, ['args', 'func', 'sub_invocations', 'to'] as const);
         asVec(fields.args, `${callPath}.args`);
         asSymbol(fields.func, `${callPath}.func`);
         assertContractAddress(fields.to, `${callPath}.to`);
+        if (
+            normalizedOneSig &&
+            Address.fromScAddress(fields.to.address()).toString() === normalizedOneSig
+        ) {
+            throw new Error(
+                'A Stellar OneSig self-call cannot be nested inside execute_transaction',
+            );
+        }
         asVec(fields.sub_invocations, `${callPath}.sub_invocations`).forEach((entry, entryIndex) =>
             assertInvokerContractAuthEntry(entry, `${callPath}.sub_invocations[${entryIndex}]`),
         );

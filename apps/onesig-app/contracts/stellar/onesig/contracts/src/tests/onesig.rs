@@ -1684,7 +1684,7 @@ fn test_version() {
     let (env, _contract_id, client) = setup();
 
     let version = client.version();
-    assert_eq!(version, soroban_sdk::String::from_str(&env, "0.0.1"));
+    assert_eq!(version, soroban_sdk::String::from_str(&env, "0.0.2"));
 }
 
 #[test]
@@ -1693,4 +1693,562 @@ fn test_leaf_encoding_version() {
 
     let leaf_encoding_version = client.leaf_encoding_version();
     assert_eq!(leaf_encoding_version, 1);
+}
+
+mod mock_external_target {
+    use soroban_sdk::{contract, contractimpl, symbol_short, Env, Symbol};
+
+    const VALUE_KEY: Symbol = symbol_short!("VALUE");
+
+    #[contract]
+    pub struct MockExternalTarget;
+
+    #[contractimpl]
+    impl MockExternalTarget {
+        pub fn set_value(env: Env, caller: soroban_sdk::Address, val: u32) {
+            caller.require_auth();
+            env.storage().instance().set(&VALUE_KEY, &val);
+        }
+
+        pub fn get_value(env: Env) -> u32 {
+            env.storage().instance().get(&VALUE_KEY).unwrap_or(0)
+        }
+    }
+}
+
+fn self_call(env: &Env, contract_id: &Address, func: &str, args: Vec<Val>) -> Call {
+    Call {
+        to: contract_id.clone(),
+        func: Symbol::new(env, func),
+        args,
+        sub_invocations: vec![env],
+    }
+}
+
+fn sorted_keypairs(
+    env: &Env,
+    count: usize,
+) -> std::vec::Vec<(k256::ecdsa::SigningKey, BytesN<20>)> {
+    let mut pairs: std::vec::Vec<_> = (0..count)
+        .map(|_| {
+            let key = generate_secp256k1_keypair();
+            let addr = secp256k1_signer_address(env, &key);
+            (key, addr)
+        })
+        .collect();
+    pairs.sort_by(|(_, a), (_, b)| a.cmp(b));
+    pairs
+}
+
+#[test]
+fn test_execute_transaction_full_disjoint_signer_rotation_in_single_leaf() {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(1000);
+
+    let old_keys = sorted_keypairs(&env, 5);
+    let new_keys = sorted_keypairs(&env, 6);
+
+    let mut initial_signers: Vec<BytesN<20>> = vec![&env];
+    for (_, addr) in &old_keys {
+        initial_signers.push_back(addr.clone());
+    }
+
+    let initial_seed = BytesN::from_array(&env, &[0x11u8; 32]);
+    let new_seed = BytesN::from_array(&env, &[0x22u8; 32]);
+
+    let contract_id = create_onesig_with_defaults(
+        &env,
+        Some(30600u64),
+        Some(initial_seed.clone()),
+        Some(initial_signers),
+        Some(3u32),
+        None,
+        Some(false),
+    );
+    let client = OneSigClient::new(&env, &contract_id);
+
+    let mut batch: Vec<Call> = vec![&env];
+    for (_, addr) in &new_keys {
+        batch.push_back(self_call(
+            &env,
+            &contract_id,
+            "set_signer",
+            vec![&env, addr.into_val(&env), true.into_val(&env)],
+        ));
+    }
+    batch.push_back(self_call(
+        &env,
+        &contract_id,
+        "set_threshold",
+        vec![&env, 5u32.into_val(&env)],
+    ));
+    for (_, addr) in &old_keys {
+        batch.push_back(self_call(
+            &env,
+            &contract_id,
+            "set_signer",
+            vec![&env, addr.into_val(&env), false.into_val(&env)],
+        ));
+    }
+    batch.push_back(self_call(
+        &env,
+        &contract_id,
+        "set_seed",
+        vec![&env, new_seed.into_val(&env)],
+    ));
+
+    let exec_call = self_call(
+        &env,
+        &contract_id,
+        "execute_transaction",
+        vec![&env, batch.into_val(&env)],
+    );
+    let leaf = client.encode_leaf(&0u64, &exec_call);
+    let expiry = 9999u64;
+    let digest = build_sign_merkle_root_digest(&env, &initial_seed, &leaf, expiry);
+
+    let mut old_sigs: Vec<BytesN<65>> = vec![&env];
+    for (key, _) in old_keys.iter().take(3) {
+        old_sigs.push_back(secp256k1_sign(&env, key, &digest));
+    }
+
+    let auth_contexts = vec![
+        &env,
+        Context::Contract(soroban_sdk::auth::ContractContext {
+            contract: contract_id.clone(),
+            fn_name: Symbol::new(&env, "execute_transaction"),
+            args: vec![&env, batch.into_val(&env)],
+        }),
+    ];
+    let auth_data = TransactionAuthData {
+        merkle_root: leaf.clone(),
+        expiry,
+        proof: vec![&env],
+        signatures: old_sigs,
+        sender: Sender::Permissionless,
+    };
+    let check_res = env.try_invoke_contract_check_auth::<OneSigError>(
+        &contract_id,
+        &BytesN::from_array(&env, &[0u8; 32]),
+        auth_data.into_val(&env),
+        &auth_contexts,
+    );
+    assert!(
+        check_res.is_ok(),
+        "old quorum should authorize atomic rotation leaf"
+    );
+    assert_eq!(client.nonce(), 1);
+
+    client.execute_transaction(&batch);
+
+    assert_eq!(client.threshold(), 5);
+    assert_eq!(client.total_signers(), 6);
+    assert_eq!(client.seed(), new_seed);
+    for (_, addr) in &old_keys {
+        assert!(!client.is_signer(addr));
+    }
+    for (_, addr) in &new_keys {
+        assert!(client.is_signer(addr));
+    }
+
+    let follow_up_seed = BytesN::from_array(&env, &[0x33u8; 32]);
+    let follow_up_call = self_call(
+        &env,
+        &contract_id,
+        "set_seed",
+        vec![&env, follow_up_seed.into_val(&env)],
+    );
+    let leaf2 = client.encode_leaf(&1u64, &follow_up_call);
+    let digest2 = build_sign_merkle_root_digest(&env, &new_seed, &leaf2, expiry);
+    let mut new_sigs: Vec<BytesN<65>> = vec![&env];
+    for (key, _) in new_keys.iter().take(5) {
+        new_sigs.push_back(secp256k1_sign(&env, key, &digest2));
+    }
+    let auth_contexts2 = vec![
+        &env,
+        Context::Contract(soroban_sdk::auth::ContractContext {
+            contract: contract_id.clone(),
+            fn_name: Symbol::new(&env, "set_seed"),
+            args: vec![&env, follow_up_seed.into_val(&env)],
+        }),
+    ];
+    let auth_data2 = TransactionAuthData {
+        merkle_root: leaf2,
+        expiry,
+        proof: vec![&env],
+        signatures: new_sigs,
+        sender: Sender::Permissionless,
+    };
+    let check_res2 = env.try_invoke_contract_check_auth::<OneSigError>(
+        &contract_id,
+        &BytesN::from_array(&env, &[0u8; 32]),
+        auth_data2.into_val(&env),
+        &auth_contexts2,
+    );
+    assert!(
+        check_res2.is_ok(),
+        "new quorum should authorize follow-up leaf"
+    );
+}
+
+#[test]
+fn test_execute_transaction_all_supported_self_calls() {
+    let (env, contract_id, client) = setup();
+
+    let new_signer = generate_signer(&env, 42);
+    let new_executor = new_executor_key(&env);
+    let new_seed = BytesN::from_array(&env, &[0xABu8; 32]);
+    let instance_ttl = Some(utils::ttl_configurable::TtlConfig::new(100, 200));
+    let persistent_ttl: Option<utils::ttl_configurable::TtlConfig> = None;
+
+    let calls = vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "set_signer",
+            vec![&env, new_signer.into_val(&env), true.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_threshold",
+            vec![&env, 2u32.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_seed",
+            vec![&env, new_seed.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_executor",
+            vec![&env, new_executor.into_val(&env), true.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_executor_required",
+            vec![&env, true.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_ttl_configs",
+            vec![
+                &env,
+                instance_ttl.into_val(&env),
+                persistent_ttl.into_val(&env),
+            ],
+        ),
+        self_call(&env, &contract_id, "freeze_ttl_configs", vec![&env]),
+    ];
+
+    client.execute_transaction(&calls);
+
+    assert!(client.is_signer(&new_signer));
+    assert_eq!(client.threshold(), 2);
+    assert_eq!(client.seed(), new_seed);
+    assert!(client.is_executor(&new_executor));
+    assert!(client.executor_required());
+    assert_eq!(client.ttl_configs(), (instance_ttl, persistent_ttl));
+    assert!(client.is_ttl_configs_frozen());
+
+    let calls2 = vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "set_executor",
+            vec![&env, new_executor.into_val(&env), false.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_executor_required",
+            vec![&env, false.into_val(&env)],
+        ),
+    ];
+    client.execute_transaction(&calls2);
+    assert!(!client.is_executor(&new_executor));
+    assert!(!client.executor_required());
+}
+
+#[test]
+fn test_execute_transaction_mixes_self_calls_and_external_calls() {
+    let (env, contract_id, client) = setup();
+    let target_id = env.register(mock_external_target::MockExternalTarget, ());
+    let target_client = mock_external_target::MockExternalTargetClient::new(&env, &target_id);
+
+    let new_seed = BytesN::from_array(&env, &[0xCDu8; 32]);
+    let calls = vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "set_seed",
+            vec![&env, new_seed.into_val(&env)],
+        ),
+        Call {
+            to: target_id.clone(),
+            func: Symbol::new(&env, "set_value"),
+            args: vec![&env, contract_id.into_val(&env), 777u32.into_val(&env)],
+            sub_invocations: vec![&env],
+        },
+    ];
+
+    client.execute_transaction(&calls);
+
+    assert_eq!(client.seed(), new_seed);
+    assert_eq!(target_client.get_value(), 777);
+}
+
+#[test]
+fn test_execute_transaction_self_calls_are_atomic_on_failure() {
+    let (env, contract_id, client) = setup();
+
+    let new_signer = generate_signer(&env, 99);
+    let missing_signer = generate_signer(&env, 123);
+    let initial_seed = client.seed();
+    let new_seed = BytesN::from_array(&env, &[0xEEu8; 32]);
+
+    let calls = vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "set_signer",
+            vec![&env, new_signer.into_val(&env), true.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_seed",
+            vec![&env, new_seed.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_signer",
+            vec![&env, missing_signer.into_val(&env), false.into_val(&env)],
+        ),
+    ];
+
+    let res = client.try_execute_transaction(&calls);
+    assert_eq!(res, Err(Ok(MultiSigError::SignerNotFound.into())));
+
+    assert!(!client.is_signer(&new_signer));
+    assert_eq!(client.seed(), initial_seed);
+}
+
+#[test]
+fn test_execute_transaction_rejects_recursive_execute_transaction() {
+    let (env, contract_id, client) = setup();
+
+    let inner: Vec<Call> = vec![&env];
+    let calls = vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "execute_transaction",
+            vec![&env, inner.into_val(&env)],
+        ),
+    ];
+
+    let res = client.try_execute_transaction(&calls);
+    assert_eq!(res, Err(Ok(OneSigError::UnsupportedSelfCall.into())));
+}
+
+#[test]
+fn test_execute_transaction_rejects_unknown_self_call() {
+    let (env, contract_id, client) = setup();
+
+    let calls = vec![
+        &env,
+        self_call(&env, &contract_id, "unknown_fn", vec![&env]),
+    ];
+
+    let res = client.try_execute_transaction(&calls);
+    assert_eq!(res, Err(Ok(OneSigError::UnsupportedSelfCall.into())));
+}
+
+#[test]
+fn test_execute_transaction_rejects_self_call_with_sub_invocations() {
+    let (env, contract_id, client) = setup();
+
+    let dummy_sub = soroban_sdk::auth::InvokerContractAuthEntry::Contract(
+        soroban_sdk::auth::SubContractInvocation {
+            context: soroban_sdk::auth::ContractContext {
+                contract: Address::generate(&env),
+                fn_name: Symbol::new(&env, "noop"),
+                args: vec![&env],
+            },
+            sub_invocations: vec![&env],
+        },
+    );
+    let calls = vec![
+        &env,
+        Call {
+            to: contract_id.clone(),
+            func: Symbol::new(&env, "set_seed"),
+            args: vec![&env, BytesN::from_array(&env, &[1u8; 32]).into_val(&env)],
+            sub_invocations: vec![&env, dummy_sub],
+        },
+    ];
+
+    let res = client.try_execute_transaction(&calls);
+    assert_eq!(res, Err(Ok(OneSigError::InvalidSelfCall.into())));
+}
+
+#[test]
+fn test_execute_transaction_rejects_invalid_self_call_args() {
+    let (env, contract_id, client) = setup();
+
+    let res = client.try_execute_transaction(&vec![
+        &env,
+        self_call(&env, &contract_id, "set_seed", vec![&env]),
+    ]);
+    assert_eq!(res, Err(Ok(OneSigError::InvalidSelfCallArgs.into())));
+
+    let res = client.try_execute_transaction(&vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "set_seed",
+            vec![&env, 123u32.into_val(&env)],
+        ),
+    ]);
+    assert_eq!(res, Err(Ok(OneSigError::InvalidSelfCallArgs.into())));
+
+    let res = client.try_execute_transaction(&vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "freeze_ttl_configs",
+            vec![&env, true.into_val(&env)],
+        ),
+    ]);
+    assert_eq!(res, Err(Ok(OneSigError::InvalidSelfCallArgs.into())));
+
+    let res = client.try_execute_transaction(&vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "set_ttl_configs",
+            vec![&env, 42u32.into_val(&env), 42u32.into_val(&env)],
+        ),
+    ]);
+    assert_eq!(res, Err(Ok(OneSigError::InvalidSelfCallArgs.into())));
+}
+
+#[test]
+fn test_execute_transaction_batched_self_calls_enforcing_auth() {
+    use soroban_sdk::{
+        xdr::{
+            InvokeContractArgs, ScAddress, ScSymbol, ScVal, SorobanAddressCredentials,
+            SorobanAuthorizationEntry, SorobanAuthorizedFunction, SorobanAuthorizedInvocation,
+            SorobanCredentials, VecM,
+        },
+        TryFromVal,
+    };
+
+    let env = Env::default();
+    env.ledger().set_timestamp(1_000_000);
+
+    let seed = BytesN::from_array(&env, &[0x11u8; 32]);
+    let signer_key = generate_secp256k1_keypair();
+    let signer_addr = secp256k1_signer_address(&env, &signer_key);
+    let new_signer = generate_signer(&env, 99);
+    let new_seed = BytesN::from_array(&env, &[0x22u8; 32]);
+
+    let contract_id = create_onesig_with_defaults(
+        &env,
+        Some(1u64),
+        Some(seed.clone()),
+        Some(vec![&env, signer_addr.clone()]),
+        Some(1u32),
+        None,
+        Some(false),
+    );
+    let client = OneSigClient::new(&env, &contract_id);
+
+    let batch = vec![
+        &env,
+        self_call(
+            &env,
+            &contract_id,
+            "set_signer",
+            vec![&env, new_signer.into_val(&env), true.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_threshold",
+            vec![&env, 2u32.into_val(&env)],
+        ),
+        self_call(
+            &env,
+            &contract_id,
+            "set_seed",
+            vec![&env, new_seed.into_val(&env)],
+        ),
+    ];
+
+    let outer_call = self_call(
+        &env,
+        &contract_id,
+        "execute_transaction",
+        vec![&env, batch.into_val(&env)],
+    );
+    let leaf = client.encode_leaf(&0u64, &outer_call);
+    let expiry = 2_000_000u64;
+    let digest = build_sign_merkle_root_digest(&env, &seed, &leaf, expiry);
+    let sig = secp256k1_sign(&env, &signer_key, &digest);
+
+    let auth_data = TransactionAuthData {
+        merkle_root: leaf,
+        expiry,
+        proof: vec![&env],
+        signatures: vec![&env, sig],
+        sender: Sender::Permissionless,
+    };
+
+    let contract_sc_addr: ScAddress = contract_id.clone().into();
+    let sig_val: Val = auth_data.into_val(&env);
+    let sig_sc_val: ScVal = ScVal::try_from_val(&env, &sig_val).unwrap();
+    let batch_val: Val = batch.clone().into_val(&env);
+    let batch_sc_val: ScVal = ScVal::try_from_val(&env, &batch_val).unwrap();
+
+    let auth_entry = SorobanAuthorizationEntry {
+        credentials: SorobanCredentials::Address(SorobanAddressCredentials {
+            address: contract_sc_addr.clone(),
+            nonce: 1,
+            signature_expiration_ledger: 1000,
+            signature: sig_sc_val,
+        }),
+        root_invocation: SorobanAuthorizedInvocation {
+            function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
+                contract_address: contract_sc_addr,
+                function_name: ScSymbol("execute_transaction".try_into().unwrap()),
+                args: VecM::try_from(std::vec![batch_sc_val]).unwrap(),
+            }),
+            sub_invocations: VecM::default(),
+        },
+    };
+
+    env.set_auths(&[auth_entry]);
+    client.execute_transaction(&batch);
+
+    assert_eq!(client.nonce(), 1);
+    assert_eq!(client.threshold(), 2);
+    assert_eq!(client.total_signers(), 2);
+    assert_eq!(client.seed(), new_seed);
+    assert!(client.is_signer(&new_signer));
 }

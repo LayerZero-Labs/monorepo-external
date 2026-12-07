@@ -107,10 +107,15 @@ pub trait IOneSig: IExecutor + MultiSig + CustomAccountInterface {
     /// * `seed` - New 32-byte seed value.
     fn set_seed(env: &Env, seed: &BytesN<32>);
 
-    /// Dispatches a list of external contract calls.
+    /// Dispatches a list of contract calls atomically under a single `__check_auth`.
+    ///
+    /// Calls targeting external contracts are invoked via `invoke_contract` (with any
+    /// `sub_invocations` pre-authorized). Calls targeting this OneSig contract itself
+    /// are dispatched in-process to internal admin handlers, avoiding Soroban's
+    /// contract re-entrancy restriction so config changes (e.g. signer rotation,
+    /// threshold updates, seed rotation) can execute atomically in a single leaf.
     ///
     /// All calls must succeed for the transaction to be successful.
-    /// Revert behavior depends on the target contract's implementation.
     ///
     /// # Arguments
     /// * `calls` - List of calls to execute atomically.

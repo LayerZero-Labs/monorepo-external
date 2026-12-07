@@ -7,10 +7,15 @@ export type CatalogRoleTransfer =
     | 'senderless'
     | 'immutable';
 
+export type CatalogRoleChanger =
+    | { role: string; sender?: never }
+    | { sender: 'unpinned'; role?: never };
+
 export interface CatalogRole {
     holders: 'single' | 'multi';
     enumerable: boolean;
     transfer: CatalogRoleTransfer;
+    changedBy?: CatalogRoleChanger;
 }
 
 export type ContractRoleCatalog = Readonly<Record<string, CatalogRole>>;

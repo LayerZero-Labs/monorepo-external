@@ -14,11 +14,7 @@ impl IExecutor for OneSig {
     /// Adds or removes an executor based on the `active` flag.
     #[only_auth]
     fn set_executor(env: &Env, executor: &BytesN<32>, active: bool) {
-        if active {
-            Self::add_executor(env, executor);
-        } else {
-            Self::remove_executor(env, executor);
-        }
+        Self::set_executor_internal(env, executor, active);
     }
 
     /// Sets whether an executor is required for transactions.
@@ -105,8 +101,15 @@ impl OneSig {
         .publish(env);
     }
 
-    /// Updates the executor-required flag in storage and emits an event.
-    fn set_executor_required_internal(env: &Env, required: bool) {
+    pub(super) fn set_executor_internal(env: &Env, executor: &BytesN<32>, active: bool) {
+        if active {
+            Self::add_executor(env, executor);
+        } else {
+            Self::remove_executor(env, executor);
+        }
+    }
+
+    pub(super) fn set_executor_required_internal(env: &Env, required: bool) {
         OneSigStorage::set_executor_required(env, &required);
         ExecutorRequiredSet { required }.publish(env);
     }

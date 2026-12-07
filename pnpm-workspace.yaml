@@ -435,6 +435,7 @@ overrides:
   sonner>@types/react: 19.2.6
   source-map-js@1: 1.2.2
   string-width: 4.1.0
+  terser@5: 5.51.3
   tinypool: 2.1.2
   tmp: ^0.2.7
   toml@^3: ^5.0.1

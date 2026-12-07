@@ -8,6 +8,7 @@ import {
     type AccessControlConfig,
     accessControlConfigSchema,
     assertAccessControlConfig,
+    type ContractRoleCatalog,
     findAccessControlIssues,
     ownable2StepRoleCatalog,
     type RoleCatalog,
@@ -262,6 +263,65 @@ describe('findAccessControlIssues', () => {
     it('requires nothing on a chain type the catalog does not cover', () => {
         expect(issues(valid, [executor, endpoint, suiEndpoint])).toEqual([]);
     });
+});
+
+describe('findAccessControlIssues on roles that another role or an unpinned sender changes', () => {
+    const owner = { holders: 'single', enumerable: true, transfer: 'oneStep' } as const;
+    const delegate = { ...owner, changedBy: { role: 'owner' } };
+    const unpinned = { ...owner, changedBy: { sender: 'unpinned' } } as const;
+
+    it.each([
+        [
+            'a single-holder one-step role changed by another single-holder role',
+            { delegate, owner },
+            [],
+        ],
+        [
+            'a role changed by a role the contract does not have',
+            { delegate },
+            [/not a role of the same contract/],
+        ],
+        [
+            'a role changed by a multi-holder role',
+            { delegate, owner: { ...owner, holders: 'multi' } },
+            [/not a single-holder role/],
+        ],
+        [
+            'a role changed by itself',
+            { delegate: { ...owner, changedBy: { role: 'delegate' } } },
+            [/changed by itself/],
+        ],
+        [
+            'a multi-holder role changed by another role',
+            { delegate: { ...delegate, holders: 'multi' }, owner },
+            [/only a single-holder one-step role/],
+        ],
+        [
+            'a two-step role changed by another role',
+            { delegate: { ...delegate, transfer: 'twoStep' }, owner },
+            [/only a single-holder one-step role/],
+        ],
+        ['a single-holder one-step role changed by an unpinned sender', { delegate: unpinned }, []],
+        [
+            'a multi-holder role changed by an unpinned sender',
+            { delegate: { ...unpinned, holders: 'multi' } },
+            [/unpinned sender/],
+        ],
+        [
+            'a two-step role changed by an unpinned sender',
+            { delegate: { ...unpinned, transfer: 'twoStep' } },
+            [/unpinned sender/],
+        ],
+    ] satisfies [string, ContractRoleCatalog, RegExp[]][])(
+        'reports the issues of %s, if any',
+        (_, roles, issues) => {
+            expect(
+                findAccessControlIssues({ resources: {} }, [], {
+                    [ChainType.EVM]: { ENDPOINT: roles },
+                } satisfies RoleCatalog<Kind>),
+            ).toEqual(issues.map((issue) => expect.stringMatching(issue)));
+        },
+    );
 });
 
 describe('assertAccessControlConfig', () => {

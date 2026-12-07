@@ -3,10 +3,20 @@ use crate::{
     storage::OneSigStorage, Call, IOneSig, OneSigError, SenderKey, Transaction,
 };
 use common_macros::{contract_impl, lz_contract, only_auth};
-use soroban_sdk::{assert_with_error, xdr::ToXdr, BytesN, Env, String, Val, Vec};
-use utils::{buffer_writer::BufferWriter, multisig};
+use soroban_sdk::{
+    assert_with_error, panic_with_error, xdr::ToXdr, BytesN, Env, String, Symbol, TryFromVal, Val,
+    Vec,
+};
+use utils::{
+    buffer_writer::BufferWriter,
+    errors::{MultiSigError, TtlConfigurableError},
+    multisig::{self, MultiSigStorage, SignerSet, ThresholdSet},
+    ttl_configurable::{
+        TtlConfig, TtlConfigStorage, TtlConfigsFrozen, TtlConfigsSet, TtlConfigurable as _, MAX_TTL,
+    },
+};
 
-const VERSION: &str = "0.0.1";
+const VERSION: &str = "0.0.2";
 const LEAF_ENCODING_VERSION: u8 = 1;
 
 #[lz_contract(multisig)]
@@ -45,20 +55,28 @@ impl IOneSig for OneSig {
     /// Updates the seed used for EIP-712 digest construction and emits an event.
     #[only_auth]
     fn set_seed(env: &Env, seed: &BytesN<32>) {
-        OneSigStorage::set_seed(env, seed);
-        SeedSet { seed: seed.clone() }.publish(env);
+        Self::set_seed_internal(env, seed);
     }
 
-    /// Dispatches external contract calls. All security verification happens in `__check_auth`.
-    /// Each call's `sub_invocations` are pre-authorized via `authorize_as_current_contract`
-    /// immediately before invoking, enabling deeper sub-invocations (e.g. token transfers).
+    /// Dispatches calls atomically under a single `__check_auth`.
+    ///
+    /// - Self-calls (`call.to == env.current_contract_address()`) are dispatched in-process to
+    ///   internal admin handlers because Soroban forbids host-level contract re-entrancy.
+    /// - External calls have their `sub_invocations` pre-authorized via
+    ///   `authorize_as_current_contract` immediately before invoking, enabling deeper
+    ///   sub-invocations (e.g. token transfers).
     #[only_auth]
     fn execute_transaction(env: &Env, calls: &Vec<Call>) {
+        let self_address = env.current_contract_address();
         for call in calls.iter() {
-            if !call.sub_invocations.is_empty() {
-                env.authorize_as_current_contract(call.sub_invocations.clone());
+            if call.to == self_address {
+                Self::dispatch_self_call(env, &call);
+            } else {
+                if !call.sub_invocations.is_empty() {
+                    env.authorize_as_current_contract(call.sub_invocations.clone());
+                }
+                env.invoke_contract::<Val>(&call.to, &call.func, call.args);
             }
-            env.invoke_contract::<Val>(&call.to, &call.func, call.args);
         }
     }
 
@@ -151,6 +169,149 @@ impl IOneSig for OneSig {
     /// Returns the leaf encoding version used for merkle proof construction.
     fn leaf_encoding_version(_env: &Env) -> u32 {
         LEAF_ENCODING_VERSION as u32
+    }
+}
+
+impl OneSig {
+    fn set_seed_internal(env: &Env, seed: &BytesN<32>) {
+        OneSigStorage::set_seed(env, seed);
+        SeedSet { seed: seed.clone() }.publish(env);
+    }
+
+    fn set_signer_internal(env: &Env, signer: &BytesN<20>, active: bool) {
+        if active {
+            assert_with_error!(
+                env,
+                signer != &BytesN::from_array(env, &[0u8; 20]),
+                MultiSigError::InvalidSigner
+            );
+            let mut signers = MultiSigStorage::signers(env);
+            assert_with_error!(
+                env,
+                !signers.iter().any(|s| &s == signer),
+                MultiSigError::SignerAlreadyExists
+            );
+            signers.push_back(signer.clone());
+            MultiSigStorage::set_signers(env, &signers);
+            SignerSet {
+                signer: signer.clone(),
+                active: true,
+            }
+            .publish(env);
+        } else {
+            let mut signers = MultiSigStorage::signers(env);
+            let index = signers.first_index_of(signer);
+            assert_with_error!(env, index.is_some(), MultiSigError::SignerNotFound);
+            signers.remove(index.unwrap());
+            assert_with_error!(
+                env,
+                signers.len() >= MultiSigStorage::threshold(env),
+                MultiSigError::TotalSignersLessThanThreshold
+            );
+            MultiSigStorage::set_signers(env, &signers);
+            SignerSet {
+                signer: signer.clone(),
+                active: false,
+            }
+            .publish(env);
+        }
+    }
+
+    fn set_threshold_internal(env: &Env, threshold: u32) {
+        assert_with_error!(env, threshold > 0, MultiSigError::ZeroThreshold);
+        assert_with_error!(
+            env,
+            MultiSigStorage::signers(env).len() >= threshold,
+            MultiSigError::TotalSignersLessThanThreshold
+        );
+        MultiSigStorage::set_threshold(env, &threshold);
+        ThresholdSet { threshold }.publish(env);
+    }
+
+    fn set_ttl_configs_internal(
+        env: &Env,
+        instance: &Option<TtlConfig>,
+        persistent: &Option<TtlConfig>,
+    ) {
+        assert_with_error!(
+            env,
+            !Self::is_ttl_configs_frozen(env),
+            TtlConfigurableError::TtlConfigFrozen
+        );
+        let max_ttl = MAX_TTL.min(env.storage().max_ttl());
+        let all_valid = [instance, persistent]
+            .iter()
+            .all(|c| c.is_none_or(|cfg| cfg.is_valid(max_ttl)));
+        assert_with_error!(env, all_valid, TtlConfigurableError::InvalidTtlConfig);
+
+        TtlConfigStorage::set_or_remove_instance(env, instance);
+        TtlConfigStorage::set_or_remove_persistent(env, persistent);
+
+        TtlConfigsSet {
+            instance: *instance,
+            persistent: *persistent,
+        }
+        .publish(env);
+    }
+
+    fn freeze_ttl_configs_internal(env: &Env) {
+        assert_with_error!(
+            env,
+            !Self::is_ttl_configs_frozen(env),
+            TtlConfigurableError::TtlConfigAlreadyFrozen
+        );
+        TtlConfigStorage::set_frozen(env, &true);
+        TtlConfigsFrozen {}.publish(env);
+    }
+
+    fn extract_arg<T: TryFromVal<Env, Val>>(env: &Env, args: &Vec<Val>, index: u32) -> T {
+        let val = args
+            .get(index)
+            .unwrap_or_else(|| panic_with_error!(env, OneSigError::InvalidSelfCallArgs));
+        T::try_from_val(env, &val)
+            .unwrap_or_else(|_| panic_with_error!(env, OneSigError::InvalidSelfCallArgs))
+    }
+
+    fn dispatch_self_call(env: &Env, call: &Call) {
+        assert_with_error!(
+            env,
+            call.sub_invocations.is_empty(),
+            OneSigError::InvalidSelfCall
+        );
+
+        if call.func == Symbol::new(env, "set_seed") {
+            assert_with_error!(env, call.args.len() == 1, OneSigError::InvalidSelfCallArgs);
+            let seed: BytesN<32> = Self::extract_arg(env, &call.args, 0);
+            Self::set_seed_internal(env, &seed);
+        } else if call.func == Symbol::new(env, "set_signer") {
+            assert_with_error!(env, call.args.len() == 2, OneSigError::InvalidSelfCallArgs);
+            let signer: BytesN<20> = Self::extract_arg(env, &call.args, 0);
+            let active: bool = Self::extract_arg(env, &call.args, 1);
+            Self::set_signer_internal(env, &signer, active);
+        } else if call.func == Symbol::new(env, "set_threshold") {
+            assert_with_error!(env, call.args.len() == 1, OneSigError::InvalidSelfCallArgs);
+            let threshold: u32 = Self::extract_arg(env, &call.args, 0);
+            Self::set_threshold_internal(env, threshold);
+        } else if call.func == Symbol::new(env, "set_executor") {
+            assert_with_error!(env, call.args.len() == 2, OneSigError::InvalidSelfCallArgs);
+            let executor: BytesN<32> = Self::extract_arg(env, &call.args, 0);
+            let active: bool = Self::extract_arg(env, &call.args, 1);
+            Self::set_executor_internal(env, &executor, active);
+        } else if call.func == Symbol::new(env, "set_executor_required") {
+            assert_with_error!(env, call.args.len() == 1, OneSigError::InvalidSelfCallArgs);
+            let required: bool = Self::extract_arg(env, &call.args, 0);
+            Self::set_executor_required_internal(env, required);
+        } else if call.func == Symbol::new(env, "set_ttl_configs") {
+            assert_with_error!(env, call.args.len() == 2, OneSigError::InvalidSelfCallArgs);
+            let instance: Option<TtlConfig> = Self::extract_arg(env, &call.args, 0);
+            let persistent: Option<TtlConfig> = Self::extract_arg(env, &call.args, 1);
+            Self::set_ttl_configs_internal(env, &instance, &persistent);
+        } else if call.func == Symbol::new(env, "freeze_ttl_configs") {
+            assert_with_error!(env, call.args.is_empty(), OneSigError::InvalidSelfCallArgs);
+            Self::freeze_ttl_configs_internal(env);
+        } else {
+            panic_with_error!(env, OneSigError::UnsupportedSelfCall);
+        }
     }
 }
 

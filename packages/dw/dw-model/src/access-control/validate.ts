@@ -2,7 +2,12 @@ import { NORMALIZED_HEX_ZERO } from '@layerzerolabs/common-chain-model';
 import { NonRetryableError } from '@layerzerolabs/common-error-utils';
 import { type ChainName, getChainTypeForChainName } from '@layerzerolabs/layerzero-definitions';
 
-import { getContractRoleCatalog, type RoleCatalog } from './catalog';
+import {
+    type CatalogRole,
+    type ContractRoleCatalog,
+    getContractRoleCatalog,
+    type RoleCatalog,
+} from './catalog';
 import {
     type AccessControlConfig,
     describeAccessControlAddress,
@@ -15,12 +20,58 @@ export interface AccessControlResource<Kind extends string = string> {
     chainName: ChainName;
 }
 
+const findChangedByIssues = (
+    where: string,
+    roles: ContractRoleCatalog,
+    role: string,
+    { holders, transfer, changedBy: changer }: CatalogRole,
+): string[] => {
+    if (changer === undefined) return [];
+    if (changer.sender === 'unpinned') {
+        if (holders !== 'single' || transfer !== 'oneStep') {
+            return [
+                `${where}: ${role} is changed by an unpinned sender, but only a single-holder one-step role can be`,
+            ];
+        }
+        return [];
+    }
+    const changedBy = changer.role;
+    if (changedBy === role) return [`${where}: ${role} is changed by itself`];
+    const changerRole = Object.hasOwn(roles, changedBy) ? roles[changedBy] : undefined;
+    if (!changerRole) {
+        return [
+            `${where}: ${role} is changed by ${changedBy}, which is not a role of the same contract`,
+        ];
+    }
+    if (changerRole.holders !== 'single') {
+        return [`${where}: ${role} is changed by ${changedBy}, which is not a single-holder role`];
+    }
+    if (holders !== 'single' || transfer !== 'oneStep') {
+        return [
+            `${where}: ${role} is changed by ${changedBy}, but only a single-holder one-step role can be changed by another role`,
+        ];
+    }
+    return [];
+};
+
+const findContractCatalogIssues = (where: string, roles: ContractRoleCatalog): string[] =>
+    Object.entries(roles).flatMap(([role, catalogRole]) =>
+        findChangedByIssues(where, roles, role, catalogRole),
+    );
+
+const findRoleCatalogIssues = (catalog: RoleCatalog): string[] =>
+    Object.entries(catalog).flatMap(([chainType, byKind]) =>
+        Object.entries(byKind ?? {}).flatMap(([kind, roles]) =>
+            findContractCatalogIssues(`the role catalog of ${kind} on ${chainType}`, roles ?? {}),
+        ),
+    );
+
 export const findAccessControlIssues = <Kind extends string>(
     config: AccessControlConfig,
     resources: readonly AccessControlResource<Kind>[],
     catalog: RoleCatalog<Kind>,
 ): string[] => {
-    const issues: string[] = [];
+    const issues: string[] = findRoleCatalogIssues(catalog);
     const byId = new Map(resources.map((resource) => [resource.id, resource]));
     for (const resourceId of Object.keys(config.resources)) {
         if (!byId.has(resourceId)) {
