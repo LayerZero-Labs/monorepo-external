@@ -22,6 +22,8 @@ export interface ArtifactPackagesConfig {
 
 export type ResolvePath = (relativePathWithinPackage: string) => string;
 
+export type HardhatArtifactsDirName = 'artifacts' | 'artifacts-tron' | 'artifacts-zk';
+
 export type PostGenerateOperationsInput = {
     resolvePath: ResolvePath;
     packageRoot: string;

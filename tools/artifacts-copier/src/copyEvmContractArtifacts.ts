@@ -1,5 +1,6 @@
 import { join } from 'path';
 
+import type { HardhatArtifactsDirName } from './types';
 import { copyBuildInfo, copyHardhatCompilationArtifact, pkgToFolderName } from './utils';
 
 // Copy hardhat artifacts and buildInfos
@@ -44,20 +45,23 @@ const copyContractArtifacts = async (
     pkgName: string,
     contractName: string,
     contractPath: string = 'contracts',
-    artifactsDirName: string,
+    artifactsDirName: HardhatArtifactsDirName,
 ) => {
     const pkgFolderName = pkgToFolderName(pkgName);
+    const relativeArtifactDir = join(artifactsDirName, contractPath, `${contractName}.sol`);
     await copyHardhatCompilationArtifact({
         resolvePath,
         rootPath,
         fromPkg: pkgName,
-        relativeArtifactPath: join(
-            artifactsDirName,
-            contractPath,
-            `${contractName}.sol`,
-            `${contractName}.json`,
-        ),
+        relativeArtifactPath: join(relativeArtifactDir, `${contractName}.json`),
         destRelativePath: join(artifactsDirName, pkgFolderName, contractName, 'abiBytecode.json'),
     });
-    await copyBuildInfo({ resolvePath, rootPath, artifactsDirName, pkgName, contractName });
+    await copyBuildInfo({
+        resolvePath,
+        rootPath,
+        artifactsDirName,
+        pkgName,
+        contractName,
+        relativeArtifactDir,
+    });
 };

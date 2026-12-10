@@ -2,7 +2,8 @@
     "extends": "@layerzerolabs/typescript-configuration/tsconfig.base.json",
     "compilerOptions": {
         "outDir": "./dist",
-        "rootDir": "."
+        "rootDir": ".",
+        "incremental": false
     },
     "include": ["index.ts"]
 }

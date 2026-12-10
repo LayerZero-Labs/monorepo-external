@@ -30,11 +30,13 @@
         "@layerzerolabs/build-utils-starknet": "workspace:*",
         "@layerzerolabs/layerzero-definitions": "workspace:*",
         "@layerzerolabs/ton-sdk-tools": "catalog:",
-        "@ton/ton": "workspace:@layerzerolabs/ton@*"
+        "@ton/ton": "workspace:@layerzerolabs/ton@*",
+        "zod": "catalog:"
     },
     "devDependencies": {
         "@layerzerolabs/tsup-configuration": "workspace:*",
         "@layerzerolabs/typescript-configuration": "workspace:*",
+        "@layerzerolabs/vitest-configuration": "workspace:*",
         "prettier": "catalog:",
         "tsup": "catalog:",
         "vitest": "catalog:"

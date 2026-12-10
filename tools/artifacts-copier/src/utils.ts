@@ -1,5 +1,8 @@
 import * as fs from 'node:fs';
 import { dirname, join, resolve } from 'path';
+import { z } from 'zod';
+
+import type { HardhatArtifactsDirName } from './types';
 
 export const pkgToFolderName = (fullPkgName: string): string => {
     return fullPkgName.replace(/^@/, '').replace(/\//g, '-');
@@ -81,80 +84,100 @@ export const makeReExportFile = async (
     await fs.promises.writeFile(resolve(folderName, fileName), mapped.join('\n'), 'utf-8');
 };
 
+const hardhatArtifactSchema = z.object({ sourceName: z.string() });
+
+const hardhatDebugFileSchema = z.object({ buildInfo: z.string() });
+
+const hardhatBuildInfoSchema = z.object({
+    solcLongVersion: z.string(),
+    input: z.record(z.string(), z.unknown()),
+    output: z.object({
+        contracts: z.record(z.string(), z.record(z.string(), z.unknown())),
+    }),
+});
+
+const solcContractSchema = z.object({ metadata: z.string() }).transform(() => ({}));
+
+const zkSolcContractSchema = z.union([
+    z
+        .object({ metadata: z.object({ solc_version: z.string(), zk_version: z.string() }) })
+        .transform(({ metadata }) => ({
+            solcVersion: metadata.solc_version,
+            zksolcVersion: metadata.zk_version,
+        })),
+    z
+        .object({ metadata: z.string(), evm: z.object({ bytecode: z.null().optional() }) })
+        .transform(() => ({})),
+]);
+
+const hardhatContractSchemas = {
+    artifacts: solcContractSchema,
+    'artifacts-tron': solcContractSchema,
+    'artifacts-zk': zkSolcContractSchema,
+} satisfies Record<HardhatArtifactsDirName, z.ZodType>;
+
+const readJsonFile = async <T>(
+    path: string,
+    schema: z.ZodType<T>,
+    description: string = path,
+): Promise<T> => {
+    try {
+        return schema.parse(JSON.parse(await fs.promises.readFile(path, 'utf-8')));
+    } catch (error) {
+        throw new Error(`Failed to read ${description}`, { cause: error });
+    }
+};
+
 const loadHardhatBuildInfo = async ({
     resolvePath,
     pkgName,
     contractName,
+    relativeArtifactDir,
     artifactsDirName,
 }: {
     resolvePath: (relativePathWithinPackage: string) => string;
     pkgName: string;
     contractName: string;
-    artifactsDirName: string;
-}): Promise<
-    | {
-          contractSourcePath: string;
-          solcLongVersion: string;
-          input: any;
-          filePath: string;
-          solcVersion?: string;
-          zksolcVersion?: string;
-      }
-    | undefined
-> => {
-    const pkgJsonPath = resolvePath(`${pkgName}/package.json`);
-    const rootPath = dirname(pkgJsonPath);
-    const buildInfoDir = join(rootPath, artifactsDirName, 'build-info');
-    if (!(await dirExists(buildInfoDir))) return undefined;
+    relativeArtifactDir: string;
+    artifactsDirName: HardhatArtifactsDirName;
+}) => {
+    const pkgRoot = resolvePkgRoot(resolvePath, pkgName);
+    if (!(await dirExists(join(pkgRoot, artifactsDirName, 'build-info')))) return undefined;
 
-    const files = await fs.promises.readdir(buildInfoDir);
-    for (const file of files) {
-        if (!file.endsWith('.json')) continue;
-        const filePath = join(buildInfoDir, file);
-        const content = await fs.promises.readFile(filePath, 'utf-8');
-        const buildInfo = JSON.parse(content);
-
-        if (buildInfo.input?.sources && buildInfo.solcLongVersion) {
-            const sourceFiles = Object.keys(buildInfo.input.sources);
-            const contractSourcePath = sourceFiles.find((sourcePath) =>
-                sourcePath.endsWith(`/${contractName}.sol`),
-            );
-            if (contractSourcePath) {
-                console.log(`Found build info for ${contractName} in ${filePath}`);
-
-                // Try to extract zk-specific version info if available
-                let solcVersion: string | undefined;
-                let zksolcVersion: string | undefined;
-
-                if (buildInfo.output?.contracts) {
-                    // Find the contract path that ends with the contract file name
-                    const contractPaths = Object.keys(buildInfo.output.contracts);
-                    const contractPath = contractPaths.find((path) =>
-                        path.endsWith(`/${contractName}.sol`),
-                    );
-
-                    if (contractPath) {
-                        const contractData =
-                            buildInfo.output.contracts[contractPath]?.[contractName];
-                        if (contractData) {
-                            solcVersion = contractData.metadata?.solc_version;
-                            zksolcVersion = contractData.metadata?.zk_version;
-                        }
-                    }
-                }
-
-                return {
-                    contractSourcePath,
-                    solcLongVersion: buildInfo.solcLongVersion,
-                    input: buildInfo.input,
-                    filePath,
-                    ...(solcVersion && { solcVersion }),
-                    ...(zksolcVersion && { zksolcVersion }),
-                };
-            }
-        }
+    const artifactDir = join(pkgRoot, relativeArtifactDir);
+    const { sourceName } = await readJsonFile(
+        join(artifactDir, `${contractName}.json`),
+        hardhatArtifactSchema,
+    );
+    const debugFilePath = join(artifactDir, `${contractName}.dbg.json`);
+    const buildInfoPath = resolve(
+        artifactDir,
+        (await readJsonFile(debugFilePath, hardhatDebugFileSchema)).buildInfo,
+    );
+    const { solcLongVersion, input, output } = await readJsonFile(
+        buildInfoPath,
+        hardhatBuildInfoSchema,
+        `the build info ${buildInfoPath} of ${contractName} (${sourceName}) that ${debugFilePath} names`,
+    );
+    const contract = output.contracts[sourceName]?.[contractName];
+    if (!contract) {
+        throw new Error(`No ${contractName} of ${sourceName} in the build info ${buildInfoPath}`);
     }
-    return undefined;
+    const compilerVersions = hardhatContractSchemas[artifactsDirName].safeParse(contract);
+    if (!compilerVersions.success) {
+        throw new Error(
+            `Invalid compiler output of ${contractName} (${sourceName}) in the build info ${buildInfoPath}`,
+            { cause: compilerVersions.error },
+        );
+    }
+    console.log(`Found build info for ${contractName} in ${buildInfoPath}`);
+
+    return {
+        contractSourcePath: sourceName,
+        solcLongVersion,
+        input,
+        ...compilerVersions.data,
+    };
 };
 
 export const copyBuildInfo = async ({
@@ -163,17 +186,20 @@ export const copyBuildInfo = async ({
     artifactsDirName,
     pkgName,
     contractName,
+    relativeArtifactDir,
 }: {
     resolvePath: (relativePathWithinPackage: string) => string;
     rootPath: string;
-    artifactsDirName: string;
+    artifactsDirName: HardhatArtifactsDirName;
     pkgName: string;
     contractName: string;
+    relativeArtifactDir: string;
 }) => {
     const buildInfo = await loadHardhatBuildInfo({
         resolvePath,
         pkgName,
         contractName,
+        relativeArtifactDir,
         artifactsDirName,
     });
     if (!buildInfo) return;

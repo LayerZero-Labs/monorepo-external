@@ -4,7 +4,7 @@ import type { Options } from 'tsup';
 import { entryPointSortPlugin } from './entry-point-sort-plugin';
 
 const baseConfig: Partial<Options> = {
-    entry: ['src/**/*.ts', 'src/**/*.tsx', '!**/*.{test,spec}.{ts,tsx}'],
+    entry: ['src/**/*.ts', 'src/**/*.tsx', '!**/*.{test,spec}.{ts,tsx}', '!src/scripts/**'],
     // Build output configuration
     format: ['esm'],
     outDir: 'dist',

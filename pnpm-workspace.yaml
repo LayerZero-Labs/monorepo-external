@@ -109,6 +109,8 @@ catalogs:
     '@nomicfoundation/hardhat-chai-matchers': ^1.0.6
     '@nomicfoundation/hardhat-ethers': ^3.0.5
     '@nomiclabs/hardhat-ethers': ^2.2.3
+    '@opentelemetry/api': 1.9.1
+    '@opentelemetry/sdk-trace-node': 2.12.1
     '@openzeppelin/contracts': ^5.0.2
     '@openzeppelin/contracts-upgradeable': ^5.0.2
     '@protobuf-ts/grpc-transport': ^2.9.4
@@ -197,6 +199,7 @@ catalogs:
     solidity-coverage: ^0.8.12
     string-format: ^2.0.0
     tiny-invariant: 1.3.1
+    tinyglobby: ^0.2.17
     tinypool: ^2.1.2
     tmp: ^0.2.7
     toml: ^5.0.1

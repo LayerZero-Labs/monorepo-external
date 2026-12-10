@@ -50,6 +50,14 @@ const config = {
                 trailingComma: 'none',
             },
         },
+        {
+            files: ['docs/threat-models/**/*.md'],
+            excludeFiles: ['docs/threat-models/value-transfer/vt-api/**'],
+            filesNegative: ['docs/threat-models/value-transfer/vt-api/**'],
+            options: {
+                proseWrap: 'never',
+            },
+        },
     ],
 };
 

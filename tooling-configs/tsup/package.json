@@ -21,6 +21,7 @@
     },
     "devDependencies": {
         "@layerzerolabs/typescript-configuration": "workspace:*",
+        "tinyglobby": "catalog:",
         "tsup": "catalog:",
         "typescript": "catalog:",
         "vitest": "catalog:"

@@ -2,6 +2,7 @@
     "extends": "@layerzerolabs/typescript-configuration/tsconfig.base.json",
     "compilerOptions": {
         "outDir": "./dist",
+        "tsBuildInfoFile": "./tsconfig.tsbuildinfo",
         "strictPropertyInitialization": false,
         "noUnusedLocals": false,
         "noUnusedParameters": false
