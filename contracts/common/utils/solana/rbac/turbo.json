@@ -7,7 +7,8 @@
                 "!**/*.md",
                 "!**/LICENSE",
                 "!tests/**",
-                "!macros/examples/vault/tests/**"
+                "!macros/examples/vault/tests/**",
+                "!**/turbo-output.lock.json"
             ],
             "outputs": ["target/deploy/*.so"],
             "dependsOn": ["vendor"]

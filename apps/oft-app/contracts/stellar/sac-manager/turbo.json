@@ -2,7 +2,13 @@
     "extends": ["//"],
     "tasks": {
         "build": {
-            "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!**/LICENSE", "!src/tests/**"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "!**/*.md",
+                "!**/LICENSE",
+                "!src/tests/**",
+                "!**/turbo-output.lock.json"
+            ],
             "outputs": [".artifacts/*.wasm", ".artifacts/*.zip"],
             "dependsOn": ["vendor"]
         },

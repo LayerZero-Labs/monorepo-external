@@ -11,7 +11,8 @@
                 "!test/**",
                 "!tsconfig.json",
                 "!vitest.config.ts",
-                "!eslint.config.js"
+                "!eslint.config.js",
+                "!**/turbo-output.lock.json"
             ],
             "outputs": ["target/deploy/*.so", "build/**"],
             "dependsOn": ["vendor"]

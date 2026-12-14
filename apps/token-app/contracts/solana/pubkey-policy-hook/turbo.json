@@ -9,7 +9,8 @@
                 "!**/LICENSE",
                 "!programs/**/tests/**",
                 "!tests/**/*.rs",
-                "!turbo-snapshot.lock.json"
+                "!turbo-snapshot.lock.json",
+                "!**/turbo-output.lock.json"
             ],
             "outputs": ["target/deploy/*.so", "target/idl/**", "target/types/**"],
             "dependsOn": ["vendor"]

@@ -68,6 +68,7 @@
                 "!**/*.md",
                 "!**/LICENSE",
                 "!**/approval_rules.yml",
+                "!**/turbo-output.lock.json",
                 "!**/*.test.ts",
                 "!**/*.spec.ts",
                 "!**/*.test.tsx",
@@ -133,6 +134,7 @@
                 "!**/pnpm-lock.yaml",
                 "!**/tsconfig.json",
                 "!**/turbo-snapshot.lock.json",
+                "!**/turbo-output.lock.json",
                 "!**/turbo.json",
                 "!**/Cargo.lock",
                 "!**/clippy.toml",
@@ -152,6 +154,7 @@
             "outputLogs": "new-only"
         },
         "test:integration:migrated": {
+            "inputs": ["$TURBO_DEFAULT$", "!**/turbo-output.lock.json"],
             "outputs": ["coverage/**"],
             "dependsOn": ["build"],
             "outputLogs": "new-only",

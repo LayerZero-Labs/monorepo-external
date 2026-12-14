@@ -2,7 +2,13 @@
     "extends": ["//"],
     "tasks": {
         "build": {
-            "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!**/LICENSE", "!turbo-snapshot.lock.json"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "!**/*.md",
+                "!**/LICENSE",
+                "!turbo-snapshot.lock.json",
+                "!**/turbo-output.lock.json"
+            ],
             "outputs": ["**/build/**"]
         }
     }

@@ -34,6 +34,7 @@ export const EXCLUDE_FILE = new Set([
     // Host-side TS config only; not needed for Rust crate vendoring.
     'tsconfig.json',
     // turbo
+    'turbo-output.lock.json',
     'turbo-snapshot.lock.json',
     'turbo.json',
     // cargo/rust

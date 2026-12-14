@@ -7,7 +7,8 @@
                 "!**/*.md",
                 "!**/LICENSE",
                 "!tests/**",
-                "!vitest.config.ts"
+                "!vitest.config.ts",
+                "!**/turbo-output.lock.json"
             ],
             "outputs": ["target/deploy/*.so", "target/idl/*.json"]
         },

@@ -8,7 +8,8 @@
                 "!**/LICENSE",
                 "!test/**",
                 "!vitest.config.ts",
-                "!scripts/**"
+                "!scripts/**",
+                "!**/turbo-output.lock.json"
             ],
             "outputs": ["src/generated/**", "dist/**"]
         }

@@ -11,7 +11,8 @@
                 "!scripts/**",
                 "!tests/**/*.ts",
                 "!vitest.config.ts",
-                "!programs/**/tests/**"
+                "!programs/**/tests/**",
+                "!**/turbo-output.lock.json"
             ],
             "outputs": ["target/deploy/*.so", "target/idl/**", "target/types/**"],
             "dependsOn": ["vendor"]

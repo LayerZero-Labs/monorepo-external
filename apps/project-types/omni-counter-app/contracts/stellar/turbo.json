@@ -7,7 +7,8 @@
                 "!**/*.md",
                 "!**/LICENSE",
                 "!src/tests/**",
-                "!integration_tests/**"
+                "!integration_tests/**",
+                "!**/turbo-output.lock.json"
             ],
             "outputs": ["target/wasm32v1-none/release/*.wasm"],
             "dependsOn": ["vendor"]
