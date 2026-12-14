@@ -40,4 +40,4 @@ const readPackage = (pkg) => {
     return pkg;
 };
 
-module.exports = { hooks: { readPackage } };
+export const hooks = { readPackage };

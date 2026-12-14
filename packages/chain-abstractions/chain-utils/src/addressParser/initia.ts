@@ -46,6 +46,10 @@ export const initiaAddressParser: (
             if (address === undefined) return undefined as any;
             return addressParser(chainName).normalizedToNative(address).nativeAddress;
         },
+        normalizedToDisplayString: (address) => {
+            if (address === undefined) return undefined as any;
+            return addressParser(chainName).normalizedToNativeString(address);
+        },
         nativeToNormalized: (nativeAddress) => {
             if (nativeAddress === undefined) return undefined as any;
             const address = getAddress(nativeAddress);

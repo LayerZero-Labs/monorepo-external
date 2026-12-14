@@ -1941,6 +1941,14 @@ export const staticConfig: StaticConfig = {
         fpBaseGas: 195000,
         symbol: 'TRX',
     },
+    [ChainName.TRONDEV]: {
+        chainSubType: ChainSubType.TRON,
+        addressSizeInBytes: 20,
+        decimals: TRON_DECIMALS,
+        mptBaseGas: 195000,
+        fpBaseGas: 195000,
+        symbol: 'TRX',
+    },
     [ChainName.UNICHAIN]: {
         addressSizeInBytes: 20,
         decimals: EVM_DECIMALS,

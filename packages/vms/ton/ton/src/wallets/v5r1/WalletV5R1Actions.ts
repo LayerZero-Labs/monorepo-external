@@ -1,41 +1,37 @@
-import {
-    beginCell,
-    Builder, Cell,
-    loadOutList,
-    OutActionSendMsg, SendMode,
-    Slice,
-    storeOutList
-} from '@ton/core';
-import {
-    isOutActionBasic,
-    isOutActionExtended,
+import type { Builder, Cell, OutActionSendMsg, Slice } from '@ton/core';
+import { beginCell, loadOutList, SendMode, storeOutList } from '@ton/core';
+
+import type {
     OutActionAddExtension,
     OutActionExtended,
     OutActionRemoveExtension,
-    OutActionSetIsPublicKeyEnabled, OutActionWalletV5
-} from "../v5beta/WalletV5OutActions";
-import {WalletV5R1SendArgs} from "./WalletContractV5R1";
-
+    OutActionSetIsPublicKeyEnabled,
+    OutActionWalletV5,
+} from '../v5beta/WalletV5OutActions';
+import { isOutActionBasic, isOutActionExtended } from '../v5beta/WalletV5OutActions';
+import type { WalletV5R1SendArgs } from './WalletContractV5R1';
 
 const outActionSetIsPublicKeyEnabledTag = 0x04;
 function storeOutActionSetIsPublicKeyEnabled(action: OutActionSetIsPublicKeyEnabled) {
     return (builder: Builder) => {
-        builder.storeUint(outActionSetIsPublicKeyEnabledTag, 8).storeUint(action.isEnabled ? 1 : 0, 1)
-    }
+        builder
+            .storeUint(outActionSetIsPublicKeyEnabledTag, 8)
+            .storeUint(action.isEnabled ? 1 : 0, 1);
+    };
 }
 
 const outActionAddExtensionTag = 0x02;
 function storeOutActionAddExtension(action: OutActionAddExtension) {
     return (builder: Builder) => {
-        builder.storeUint(outActionAddExtensionTag, 8).storeAddress(action.address)
-    }
+        builder.storeUint(outActionAddExtensionTag, 8).storeAddress(action.address);
+    };
 }
 
 const outActionRemoveExtensionTag = 0x03;
 function storeOutActionRemoveExtension(action: OutActionRemoveExtension) {
     return (builder: Builder) => {
-        builder.storeUint(outActionRemoveExtensionTag, 8).storeAddress(action.address)
-    }
+        builder.storeUint(outActionRemoveExtensionTag, 8).storeAddress(action.address);
+    };
 }
 
 export function storeOutActionExtendedV5R1(action: OutActionExtended) {
@@ -58,18 +54,18 @@ export function loadOutActionExtendedV5R1(slice: Slice): OutActionExtended {
         case outActionSetIsPublicKeyEnabledTag:
             return {
                 type: 'setIsPublicKeyEnabled',
-                isEnabled: !!slice.loadUint(1)
-            }
+                isEnabled: !!slice.loadUint(1),
+            };
         case outActionAddExtensionTag:
             return {
                 type: 'addExtension',
-                address: slice.loadAddress()
-            }
+                address: slice.loadAddress(),
+            };
         case outActionRemoveExtensionTag:
             return {
                 type: 'removeExtension',
-                address: slice.loadAddress()
-            }
+                address: slice.loadAddress(),
+            };
         default:
             throw new Error(`Unknown extended out action tag 0x${tag.toString(16)}`);
     }
@@ -80,27 +76,26 @@ export function storeOutListExtendedV5R1(actions: (OutActionExtended | OutAction
     const basicActions = actions.filter(isOutActionBasic);
 
     return (builder: Builder) => {
-        const outListPacked = basicActions.length ? beginCell().store(storeOutList(basicActions.slice().reverse())) : null;
+        const outListPacked = basicActions.length
+            ? beginCell().store(storeOutList(basicActions.slice().reverse()))
+            : null;
         builder.storeMaybeRef(outListPacked);
 
         if (extendedActions.length === 0) {
             builder.storeUint(0, 1);
         } else {
             const [first, ...rest] = extendedActions;
-            builder
-                .storeUint(1, 1)
-                .store(storeOutActionExtendedV5R1(first));
+            builder.storeUint(1, 1).store(storeOutActionExtendedV5R1(first));
             if (rest.length > 0) {
                 builder.storeRef(packExtendedActionsRec(rest));
             }
         }
-    }
+    };
 }
 
 function packExtendedActionsRec(extendedActions: OutActionExtended[]): Cell {
     const [first, ...rest] = extendedActions;
-    let builder = beginCell()
-        .store(storeOutActionExtendedV5R1(first));
+    let builder = beginCell().store(storeOutActionExtendedV5R1(first));
     if (rest.length > 0) {
         builder = builder.storeRef(packExtendedActionsRec(rest));
     }
@@ -111,12 +106,14 @@ export function loadOutListExtendedV5R1(slice: Slice): (OutActionExtended | OutA
     const actions: (OutActionExtended | OutActionSendMsg)[] = [];
     const outListPacked = slice.loadMaybeRef();
     if (outListPacked) {
-        const loadedActions =loadOutList(outListPacked.beginParse());
-        if (loadedActions.some(a => a.type !== 'sendMsg')) {
-            throw new Error("Can't deserialize actions list: only sendMsg actions are allowed for wallet v5r1");
+        const loadedActions = loadOutList(outListPacked.beginParse());
+        if (loadedActions.some((a) => a.type !== 'sendMsg')) {
+            throw new Error(
+                "Can't deserialize actions list: only sendMsg actions are allowed for wallet v5r1",
+            );
         }
 
-        actions.push(...loadedActions as OutActionSendMsg[]);
+        actions.push(...(loadedActions as OutActionSendMsg[]));
     }
 
     if (slice.loadBoolean()) {
@@ -141,13 +138,19 @@ export function toSafeV5R1SendMode(sendMode: SendMode, authType: WalletV5R1SendA
         return sendMode;
     }
 
-    return sendMode | SendMode.IGNORE_ERRORS
+    return sendMode | SendMode.IGNORE_ERRORS;
 }
 
-export function patchV5R1ActionsSendMode(actions: OutActionWalletV5[], authType: WalletV5R1SendArgs['authType']): OutActionWalletV5[] {
-    return actions.map(action => action.type === 'sendMsg' ? ({
-        ...action,
-        mode: toSafeV5R1SendMode(action.mode, authType)
-    }) : action)
-
+export function patchV5R1ActionsSendMode(
+    actions: OutActionWalletV5[],
+    authType: WalletV5R1SendArgs['authType'],
+): OutActionWalletV5[] {
+    return actions.map((action) =>
+        action.type === 'sendMsg'
+            ? {
+                  ...action,
+                  mode: toSafeV5R1SendMode(action.mode, authType),
+              }
+            : action,
+    );
 }

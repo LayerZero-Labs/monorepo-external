@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
-import { parallelProcess } from '../src';
+import { parallelProcess, withTimeout } from '../src';
 
 describe(`${parallelProcess.name}`, () => {
     test('processes tasks with the correct concurrency limit', async () => {
@@ -38,5 +38,32 @@ describe(`${parallelProcess.name}`, () => {
                 2,
             ),
         ).rejects.toThrow(error);
+    });
+});
+
+describe(`${withTimeout.name}`, () => {
+    test('clears pending timeout timer once the promise settles', async () => {
+        vi.useFakeTimers();
+        try {
+            await expect(withTimeout(Promise.resolve('ok'), 10_000)).resolves.toBe('ok');
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    test('supports custom label and throwOnTimeout options', async () => {
+        await expect(withTimeout(Promise.resolve('ok'), 100, { label: 'fetch' })).resolves.toBe(
+            'ok',
+        );
+        await expect(
+            withTimeout(new Promise(() => {}), 15, { label: 'fact dvnConfig' }),
+        ).rejects.toThrow('fact dvnConfig timed out after 15ms');
+        await expect(
+            withTimeout(new Promise(() => {}), 15, {
+                throwOnTimeout: false,
+                label: 'fact dvnConfig',
+            }),
+        ).resolves.toBeUndefined();
     });
 });

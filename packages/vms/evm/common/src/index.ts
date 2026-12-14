@@ -5,6 +5,7 @@ export * from './errors';
 export * from './events';
 export * from './gasPricing';
 export * from './input';
+export * from './multicall3';
 export * from './provider';
 export * from './role-management';
 export * from './transaction';

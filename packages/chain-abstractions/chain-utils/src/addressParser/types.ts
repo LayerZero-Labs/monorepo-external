@@ -44,6 +44,10 @@ export type InferExtensionByChainName<T extends ChainName> =
         ? ExtensionByChainType[InferChainTypeForChainName<T>]
         : {};
 
+export type DisplayAddressOptions = {
+    networkEnvironment?: 'mainnet' | 'testnet';
+};
+
 export type AddressParser<T extends ChainName> = {
     normalizedToNative: <Address extends NormalizedHexString | undefined>(
         address: Address,
@@ -51,6 +55,10 @@ export type AddressParser<T extends ChainName> = {
     normalizedToNativeString: <Address extends NormalizedHexString | undefined>(
         address: Address,
     ) => MaybeUndefinedMapped<Address, ResolvedEncodingForChainName<T>>;
+    normalizedToDisplayString: <Address extends NormalizedHexString | undefined>(
+        address: Address,
+        options?: DisplayAddressOptions,
+    ) => MaybeUndefinedMapped<Address, string>;
     nativeToNormalized: <Address extends NativeOrString<T> | undefined>(
         nativeAddress: Address,
     ) => MaybeUndefinedMapped<Address, NormalizedHexString>;

@@ -2,7 +2,8 @@
 // from:  https://testnet.toncenter.com/api/v3/openapi.json
 
 import { z } from 'zod';
-import { TransactionTrace, TraceNode } from '.';
+
+import type { TraceNode, TransactionTrace } from '.';
 
 // --- types for AddressBook ---
 // each input address is mapped to an object with key 'user_friendly' and value the address
@@ -240,9 +241,8 @@ export const transactionSchema = z.object({
 });
 
 // not found in https://toncenter.com/api/v3/doc.json
-export const transactionTraceSchema: z.ZodType<TransactionTrace> = z.lazy(
-    () =>
-        z.object({
+export const transactionTraceSchema: z.ZodType<TransactionTrace> = z.lazy(() =>
+    z.object({
         transaction: transactionSchema,
         children: z.array(transactionTraceSchema),
     }),
@@ -298,10 +298,10 @@ export const sendMessageResponseSchema = z.object({
 // from #/definitions/TraceNode
 export const traceNodeSchema: z.ZodType<TraceNode> = z.lazy(() =>
     z.object({
-    tx_hash: z.string(),
-    in_msg_hash: z.string(),
-    children: z.array(traceNodeSchema),
-}),
+        tx_hash: z.string(),
+        in_msg_hash: z.string(),
+        children: z.array(traceNodeSchema),
+    }),
 );
 
 // from #definitions/Trace
@@ -329,23 +329,23 @@ export const traceItemSchema = z.object({
 });
 
 export const tracesSchema = z
-.object({
-    addressBook: z.record(
-        z.string(),
-        z.object({
-            user_friendly: z.string(),
-        }),
-    ),
-})
-.and(
-    z.union([
-        z.object({
-            events: z.never(),
-            traces: z.array(traceItemSchema),
-        }),
-        z.object({
-            events: z.array(traceItemSchema),
-            traces: z.never(),
-        }),
-    ]),
-);
+    .object({
+        addressBook: z.record(
+            z.string(),
+            z.object({
+                user_friendly: z.string(),
+            }),
+        ),
+    })
+    .and(
+        z.union([
+            z.object({
+                events: z.never(),
+                traces: z.array(traceItemSchema),
+            }),
+            z.object({
+                events: z.array(traceItemSchema),
+                traces: z.never(),
+            }),
+        ]),
+    );

@@ -555,6 +555,19 @@ describe('isRevertOrNoData', () => {
         expect(isRevertOrNoData(error)).toBe(false);
     });
 
+    it('returns true for an AggregateError containing a revert or zero-data error and false when none of its children match', () => {
+        const zeroData = thrownBy(() =>
+            decodeFunctionResult({ abi: erc20Abi, functionName: 'decimals', data: '0x' }),
+        );
+        const http503 = new ContractFunctionExecutionError(
+            new HttpRequestError({ url: 'https://rpc.invalid', status: 503 }),
+            { abi: erc20Abi, functionName: 'decimals', args: [] },
+        );
+
+        expect(isRevertOrNoData(new AggregateError([http503, zeroData], 'All failed'))).toBe(true);
+        expect(isRevertOrNoData(new AggregateError([http503], 'All failed'))).toBe(false);
+    });
+
     it('returns false for a value that is not an error and for a circular cause chain without a revert', () => {
         const ring = new Error('a');
         ring.cause = new Error('b', { cause: ring });

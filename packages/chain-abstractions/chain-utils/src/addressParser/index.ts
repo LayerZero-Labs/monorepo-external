@@ -8,6 +8,7 @@ import { base58AddressParser } from './solana';
 import { starknetAddressParser } from './starknet';
 import { stellarAddressParser } from './stellar';
 import { tonAddressParser } from './ton';
+import { tronAddressParser } from './tron';
 import type { AddressParser } from './types';
 
 export {
@@ -23,8 +24,10 @@ export { base58AddressParser } from './solana';
 export { starknetAddressParser } from './starknet';
 export { stellarAddressParser } from './stellar';
 export { tonAddressParser } from './ton';
+export { tronAddressParser } from './tron';
 export type {
     AddressParser,
+    DisplayAddressOptions,
     ExtensionByChainType,
     InferExtensionByChainName,
     NativeOrString,
@@ -51,6 +54,8 @@ export function addressParser<T extends ChainName>(chainName: T): AddressParser<
         return starknetAddressParser(chainName) as unknown as AddressParser<T>;
     if (chainName === ChainName.CANTON)
         return cantonAddressParser(chainName) as unknown as AddressParser<T>;
+    if (chainName === ChainName.TRON || chainName === ChainName.TRONDEV)
+        return tronAddressParser(chainName) as unknown as AddressParser<T>;
     return hexAddressParser(chainName) as unknown as AddressParser<T>;
 }
 

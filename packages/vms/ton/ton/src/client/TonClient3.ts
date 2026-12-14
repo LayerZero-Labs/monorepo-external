@@ -1,27 +1,28 @@
-import {
-    Cell,
-    StateInit,
-    beginCell,
-    external,
-    storeMessage,
-    Contract,
-    openContract,
+import type {
     Address,
+    Contract,
     ContractProvider,
     ContractState,
-    toNano,
-    comment,
     OpenedContract,
+    StateInit,
     Transaction,
     TupleItem,
-    TupleReader,
-    loadTransaction
-} from '@ton/core'
-import {z} from 'zod'
-
-import {Maybe} from "../utils/maybe";
-
+} from '@ton/core';
 import {
+    beginCell,
+    Cell,
+    comment,
+    external,
+    loadTransaction,
+    openContract,
+    storeMessage,
+    toNano,
+    TupleReader,
+} from '@ton/core';
+import type { z } from 'zod';
+
+import type { Maybe } from '../utils/maybe';
+import type {
     Account,
     AddressBook,
     BlockList,
@@ -38,8 +39,7 @@ import {
     Traces,
     TransactionTrace,
     WalletInfo,
-} from './types3'
-
+} from './types3';
 import {
     accountSchema,
     addressBookSchema,
@@ -52,10 +52,10 @@ import {
     sendMessageResponseSchema,
     transactionTraceSchema,
     walletInfoSchema,
-} from './types3'
+} from './types3';
 
 interface HttpHeaders {
-    [key: string]: string
+    [key: string]: string;
 }
 const transformToTransactionTrace = (
     traceItem: TraceItem,
@@ -63,11 +63,9 @@ const transformToTransactionTrace = (
 ): TransactionTrace => {
     return {
         transaction: traceItem.transactions[node.tx_hash],
-        children: node.children.map((child) =>
-            transformToTransactionTrace(traceItem, child),
-        ),
-    }
-}
+        children: node.children.map((child) => transformToTransactionTrace(traceItem, child)),
+    };
+};
 
 export type TonClient3Parameters = {
     /**
@@ -80,73 +78,78 @@ export type TonClient3Parameters = {
      */
     apiKey?: string;
 
-    headers?: HttpHeaders
-    params?: Record<string, string>
-}
+    headers?: HttpHeaders;
+    params?: Record<string, string>;
+};
 
 // TODO: gracefully handle validation error (code 422)
 export class TonClient3 {
-    protected endpoint: string
-    protected headers: HttpHeaders
-    protected params?: Record<string, string>
+    protected endpoint: string;
+    protected headers: HttpHeaders;
+    protected params?: Record<string, string>;
 
     constructor(args: TonClient3Parameters) {
-        this.endpoint = args.endpoint
+        this.endpoint = args.endpoint;
         this.headers = {
-            'Accept': 'application/json',
+            Accept: 'application/json',
             'Content-Type': 'application/json',
-            ...args.headers
-        }
-        this.params = args.params
+            ...args.headers,
+        };
+        this.params = args.params;
         if (args.apiKey !== undefined) {
-            this.headers['X-API-Key'] = args.apiKey
+            this.headers['X-API-Key'] = args.apiKey;
         }
     }
 
     // Main method to make an http request to the API
-    protected async fetch(method: string, subpath: string, queryParams: string[][] = [], data?: any): Promise<unknown> {
+    protected async fetch(
+        method: string,
+        subpath: string,
+        queryParams: string[][] = [],
+        data?: any,
+    ): Promise<unknown> {
         // Initialize a new URL object with the base URL
-        const url = new URL(this.endpoint + subpath)
+        const url = new URL(this.endpoint + subpath);
 
         for (const [key, value] of [...queryParams, ...Object.entries(this.params ?? {})]) {
             // Make sure the value is not empty (definitely happens for nullable query parameters)
             if (value !== '') {
-                url.searchParams.append(key, value)
+                url.searchParams.append(key, value);
             }
         }
 
         // Initialize the fetch options
-        const fetchOptions: RequestInit = {
+        const fetchOptions: Parameters<typeof fetch>[1] = {
             method: method,
             headers: this.headers,
-        }
+        };
 
         if (data !== undefined) {
-            fetchOptions.body = JSON.stringify(data)
+            fetchOptions.body = JSON.stringify(data);
         }
 
         try {
-            const response = await fetch(url, fetchOptions)
+            const response = await fetch(url, fetchOptions);
             if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`)
+                throw new Error(`HTTP error! status: ${response.status}`);
             }
-            return await response.json()
+            return await response.json();
         } catch (error) {
             if (error instanceof Error) {
-                console.error('Error: ', error.message)
+                console.error('Error: ', error.message);
             } else {
-                console.error('Unknown Error:', error)
+                console.error('Unknown Error:', error);
             }
-            throw error
+            throw error;
         }
     }
 
     protected async get(subpath: string, queryParams: string[][] = []): Promise<unknown> {
-        return this.fetch('GET', subpath, queryParams)
+        return this.fetch('GET', subpath, queryParams);
     }
 
     protected async post(subpath: string, data: any): Promise<unknown> {
-        return this.fetch('POST', subpath, [], data)
+        return this.fetch('POST', subpath, [], data);
     }
 
     // parses the response with the given schema and returns the data of the corresponding type if successful
@@ -155,14 +158,14 @@ export class TonClient3 {
         schema: S,
         name = 'response',
     ): any {
-        const parsedResponse = schema.safeParse(response)
+        const parsedResponse = schema.safeParse(response);
         if (parsedResponse.success) {
-            return parsedResponse.data
+            return parsedResponse.data;
         } else {
             const errorMessage = parsedResponse.error.issues
                 .map((issue) => issue.message)
-                .join(', ')
-            throw new Error(`Error parsing ${name}: ${errorMessage}`)
+                .join(', ');
+            throw new Error(`Error parsing ${name}: ${errorMessage}`);
         }
     }
     /**
@@ -172,10 +175,10 @@ export class TonClient3 {
      */
     public async getMasterchainInfo(): Promise<MasterchainInfo> {
         // Make a GET request to the /masterchainInfo endpoint
-        const response = await this.get('/masterchainInfo')
+        const response = await this.get('/masterchainInfo');
 
         // Return the response or throw an error based on the masterchainInfoSchema
-        return this.returnOrThrow(response, masterchainInfoSchema)
+        return this.returnOrThrow(response, masterchainInfoSchema);
     }
 
     /**
@@ -190,22 +193,20 @@ export class TonClient3 {
      */
     public async getBlocks(
         options: {
-            workchain?: number
-            shard?: number
-            seqno?: number
+            workchain?: number;
+            shard?: number;
+            seqno?: number;
         } = {},
     ): Promise<BlockList> {
         // Make a GET request to the /masterchainInfo endpoint
         const queryParams = [
-            ...(options.workchain
-                ? [['workchain', options.workchain.toString()]]
-                : []),
+            ...(options.workchain ? [['workchain', options.workchain.toString()]] : []),
             ...(options.shard ? [['shard', options.shard.toString()]] : []),
             ...(options.seqno ? [['seqno', options.seqno.toString()]] : []),
-        ]
-        const response = await this.get('/blocks', queryParams)
+        ];
+        const response = await this.get('/blocks', queryParams);
 
-        return this.returnOrThrow(response, blockListSchema)
+        return this.returnOrThrow(response, blockListSchema);
     }
 
     /**
@@ -216,13 +217,13 @@ export class TonClient3 {
      */
     public async getMasterchainBlockShardState(seqno: number): Promise<BlockList> {
         // Create query parameters with 'seqno' as key and the sequence number as value
-        const queryParams = [['seqno', seqno.toString()]]
+        const queryParams = [['seqno', seqno.toString()]];
 
         // Make a GET request to the /masterchainBlockShardState endpoint
-        const response = await this.get('/masterchainBlockShardState', queryParams)
+        const response = await this.get('/masterchainBlockShardState', queryParams);
 
         // Return the response or throw an error based on the blockListSchema
-        return this.returnOrThrow(response, blockListSchema)
+        return this.returnOrThrow(response, blockListSchema);
     }
 
     /**
@@ -236,18 +237,18 @@ export class TonClient3 {
         // Validate each address length
         addresses.forEach((value) => {
             if (value.length > 1024) {
-                throw new Error(`Address ${value} is too long`)
+                throw new Error(`Address ${value} is too long`);
             }
-        })
+        });
 
         // Create query parameters with 'address' as key and the address as value
-        const queryParams = addresses.map((value) => ['address', value])
+        const queryParams = addresses.map((value) => ['address', value]);
 
         // Make a GET request to the /addressBook endpoint
-        const response = await this.get('/addressBook', queryParams)
+        const response = await this.get('/addressBook', queryParams);
 
         // Return the response or throw an error based on the schema
-        return this.returnOrThrow(response, addressBookSchema)
+        return this.returnOrThrow(response, addressBookSchema);
     }
 
     /**
@@ -257,18 +258,21 @@ export class TonClient3 {
      * @param {boolean} [include_mc_block=false] - Whether to include the masterchain block. Default is false.
      * @returns {Promise<BlockList>} - The response containing the list of workchain blocks.
      */
-    public async getMasterchainBlockShards(seqno: number, include_mc_block = false): Promise<BlockList> {
+    public async getMasterchainBlockShards(
+        seqno: number,
+        include_mc_block = false,
+    ): Promise<BlockList> {
         // Create query parameters with 'seqno' and 'include_mc_block' as keys
         const queryParams = [
             ['seqno', seqno.toString()],
             ['include_mc_block', include_mc_block.toString()],
-        ]
+        ];
 
         // Make a GET request to the /masterchainBlockShards endpoint
-        const response = await this.get('/masterchainBlockShards', queryParams)
+        const response = await this.get('/masterchainBlockShards', queryParams);
 
         // Return the response or throw an error based on the blockListSchema
-        return this.returnOrThrow(response, blockListSchema)
+        return this.returnOrThrow(response, blockListSchema);
     }
 
     /**
@@ -285,13 +289,13 @@ export class TonClient3 {
      * @returns {Promise<BlockTransactions>} A promise that resolves to the block transactions data.
      */
     public async getTransactions(options: {
-        account?: string[]
-        start_lt?: string
-        end_lt?: string
-        hash?: string
-        limit?: number
-        offset?: number
-        sort?: 'asc' | 'desc'
+        account?: string[];
+        start_lt?: string;
+        end_lt?: string;
+        hash?: string;
+        limit?: number;
+        offset?: number;
+        sort?: 'asc' | 'desc';
     }): Promise<BlockTransactions> {
         // Create query parameters with 'direction', 'msg_hash', 'limit', and 'offset' as keys
         const queryParams = [
@@ -302,15 +306,14 @@ export class TonClient3 {
             ['limit', options.limit?.toString() ?? '100'],
             ['offset', options.offset?.toString() ?? '0'],
             ['sort', options.sort ?? 'desc'],
-        ]
+        ];
 
         // Make a GET request to the /transactions endpoint
-        const response = await this.get('/transactions', queryParams)
+        const response = await this.get('/transactions', queryParams);
 
         // Return the response or throw an error based on the blockTransactionsSchema
-        return this.returnOrThrow(response, blockTransactionsSchema)
-    }   
-
+        return this.returnOrThrow(response, blockTransactionsSchema);
+    }
 
     /**
      * Returns transactions from the specified masterchain block and all shards.
@@ -325,7 +328,7 @@ export class TonClient3 {
         seqno: number,
         limit = 128,
         offset = 0,
-        sort: 'asc' | 'desc' | 'none' = 'desc'
+        sort: 'asc' | 'desc' | 'none' = 'desc',
     ): Promise<BlockTransactions> {
         // Create query parameters with 'seqno', 'limit', 'offset', and 'sort' as keys
         const queryParams = [
@@ -333,13 +336,13 @@ export class TonClient3 {
             ['limit', limit.toString()],
             ['offset', offset.toString()],
             ['sort', sort],
-        ]
+        ];
 
         // Make a GET request to the /transactionsByMasterchainBlock endpoint
-        const response = await this.get('/transactionsByMasterchainBlock', queryParams)
+        const response = await this.get('/transactionsByMasterchainBlock', queryParams);
 
         // Return the response or throw an error based on the masterchainBlockTransactionsSchema
-        return this.returnOrThrow(response, blockTransactionsSchema)
+        return this.returnOrThrow(response, blockTransactionsSchema);
     }
 
     /**
@@ -355,7 +358,7 @@ export class TonClient3 {
         direction: string,
         msg_hash: string,
         limit = 128,
-        offset = 0
+        offset = 0,
     ): Promise<BlockTransactions> {
         // Create query parameters with 'direction', 'msg_hash', 'limit', and 'offset' as keys
         const queryParams = [
@@ -363,13 +366,13 @@ export class TonClient3 {
             ['msg_hash', msg_hash],
             ['limit', limit.toString()],
             ['offset', offset.toString()],
-        ]
+        ];
 
         // Make a GET request to the /transactionsByMessage endpoint
-        const response = await this.get('/transactionsByMessage', queryParams)
+        const response = await this.get('/transactionsByMessage', queryParams);
 
         // Return the response or throw an error based on the blockTransactionsSchema
-        return this.returnOrThrow(response, blockTransactionsSchema)
+        return this.returnOrThrow(response, blockTransactionsSchema);
     }
 
     /**
@@ -386,7 +389,7 @@ export class TonClient3 {
         direction = 'both',
         limit = 128,
         offset = 0,
-        sort: 'asc' | 'desc' | 'none' = 'desc'
+        sort: 'asc' | 'desc' | 'none' = 'desc',
     ): Promise<BlockTransactions> {
         // Create query parameters with 'hash', 'direction', 'limit', 'offset', and 'sort' as keys
         const queryParams = [
@@ -395,13 +398,13 @@ export class TonClient3 {
             ['limit', limit.toString()],
             ['offset', offset.toString()],
             ['sort', sort],
-        ]
+        ];
 
         // Make a GET request to the /adjacentTransactions endpoint
-        const response = await this.get('/adjacentTransactions', queryParams)
+        const response = await this.get('/adjacentTransactions', queryParams);
 
         // Return the response or throw an error based on the blockTransactionsSchema
-        return this.returnOrThrow(response, blockTransactionsSchema)
+        return this.returnOrThrow(response, blockTransactionsSchema);
     }
 
     /**
@@ -421,7 +424,7 @@ export class TonClient3 {
         destination?: string,
         body_hash?: string,
         limit = 128,
-        offset = 0
+        offset = 0,
     ): Promise<MessageList> {
         const queryParams = [
             ['hash', hash ?? ''],
@@ -430,11 +433,11 @@ export class TonClient3 {
             ['body_hash', body_hash ?? ''],
             ['limit', limit.toString()],
             ['offset', offset.toString()],
-        ]
+        ];
 
-        const response = await this.get('/messages', queryParams)
+        const response = await this.get('/messages', queryParams);
 
-        return this.returnOrThrow(response, messageListSchema)
+        return this.returnOrThrow(response, messageListSchema);
     }
 
     // TODO: get nft/colections
@@ -449,7 +452,7 @@ export class TonClient3 {
     // WIP: sendMessage, probably unstable.
     async sendMessage(address: string, message: Maybe<Cell>): Promise<SendMessageResponse> {
         // Resolve init
-        const neededInit: StateInit | null = null
+        const neededInit: StateInit | null = null;
         // if (init && !await client.isContractDeployed(address)) {
         //     neededInit = init;
         // }
@@ -459,18 +462,18 @@ export class TonClient3 {
             to: address,
             init: neededInit,
             body: message,
-        })
-        const boc = beginCell().store(storeMessage(ext)).endCell().toBoc().toString('base64')
+        });
+        const boc = beginCell().store(storeMessage(ext)).endCell().toBoc().toString('base64');
 
-        const response = await this.post('/message', {boc})
-        return this.returnOrThrow(response, sendMessageResponseSchema)
+        const response = await this.post('/message', { boc });
+        return this.returnOrThrow(response, sendMessageResponseSchema);
     }
 
     // WIP: sendMessageFromString, probably unstable.
     // Assumes you've already created+signed the message and are sending it as a string
     async sendMessageFromString(message: string): Promise<SendMessageResponse> {
-        const response = await this.post('/message', {boc: message})
-        return this.returnOrThrow(response, sendMessageResponseSchema)
+        const response = await this.post('/message', { boc: message });
+        return this.returnOrThrow(response, sendMessageResponseSchema);
     }
 
     /**
@@ -484,10 +487,14 @@ export class TonClient3 {
      *
      */
     public async postRunGetMethod(body: GetMethodRequest): Promise<GetMethodResponse> {
-        const parsedBody: GetMethodRequest = this.returnOrThrow(body, getMethodRequestSchema, 'body')
+        const parsedBody: GetMethodRequest = this.returnOrThrow(
+            body,
+            getMethodRequestSchema,
+            'body',
+        );
 
-        const response = await this.post('/runGetMethod', parsedBody)
-        return this.returnOrThrow(response, getMethodResponseSchema)
+        const response = await this.post('/runGetMethod', parsedBody);
+        return this.returnOrThrow(response, getMethodResponseSchema);
     }
 
     // TODO: post estimateFee
@@ -509,13 +516,13 @@ export class TonClient3 {
      */
     public async getAccountInfo(address: string): Promise<Account> {
         // Create query parameters with 'address' as key and the provided address as value
-        const queryParams = [['address', address]]
+        const queryParams = [['address', address]];
 
         // Make a GET request to the /account endpoint
-        const response = await this.get('/account', queryParams)
+        const response = await this.get('/account', queryParams);
 
         // Return the response or throw an error based on the accountSchema
-        return this.returnOrThrow(response, accountSchema)
+        return this.returnOrThrow(response, accountSchema);
     }
 
     /**
@@ -527,44 +534,42 @@ export class TonClient3 {
      */
     public async getWalletInfo(address: string): Promise<WalletInfo> {
         // Create query parameters with 'address' as key and the provided address as value
-        const queryParams = [['address', address]]
+        const queryParams = [['address', address]];
 
         // Make a GET request to the /wallet endpoint
-        const response = await this.get('/wallet', queryParams)
+        const response = await this.get('/wallet', queryParams);
 
         // Return the response or throw an error based on the walletInfoSchema
-        return this.returnOrThrow(response, walletInfoSchema)
+        return this.returnOrThrow(response, walletInfoSchema);
     }
 
     // TODO: official API documentation is missing for this endpoint (WIP)
-    public async getTransactionTrace(
-        transaction_hash: string,
-    ): Promise<TransactionTrace> {
+    public async getTransactionTrace(transaction_hash: string): Promise<TransactionTrace> {
         try {
             // Supposed to the the production ready implementation (currently on mainnet API docs)
-            const queryParams = [['tx_hash', transaction_hash]]
-            const response = (await this.get('/events', queryParams)) as Traces
+            const queryParams = [['tx_hash', transaction_hash]];
+            const response = (await this.get('/events', queryParams)) as Traces;
 
             return this.returnOrThrow(
                 transformToTransactionTrace((response.traces ?? response.events)[0]),
                 transactionTraceSchema,
-            )
+            );
         } catch {}
 
         try {
             // The one listed on the testnet API docs
-            const queryParams = [['tx_hash', transaction_hash]]
-            const response = await this.get('/traces', queryParams) as Traces
+            const queryParams = [['tx_hash', transaction_hash]];
+            const response = (await this.get('/traces', queryParams)) as Traces;
 
             return this.returnOrThrow(
                 transformToTransactionTrace((response.traces ?? response.events)[0]),
                 transactionTraceSchema,
-            )
+            );
         } catch {}
 
-        const queryParams = [['hash', transaction_hash]]
-        const response = await this.get('/transactionTrace', queryParams)
-        return this.returnOrThrow(response, transactionTraceSchema)
+        const queryParams = [['hash', transaction_hash]];
+        const response = await this.get('/transactionTrace', queryParams);
+        return this.returnOrThrow(response, transactionTraceSchema);
     }
 
     /**
@@ -587,25 +592,35 @@ export class TonClient3 {
     }
 }
 
-function createProvider(client: TonClient3, address: Address, init: StateInit | null): ContractProvider {
+function createProvider(
+    client: TonClient3,
+    address: Address,
+    init: StateInit | null,
+): ContractProvider {
     return {
         async getState(): Promise<ContractState> {
             let account = await client.getAccountInfo(address.toRawString());
             let balance = BigInt(account.balance);
-            let last = account.last_transaction_lt && account.last_transaction_hash ? {
-                lt: BigInt(account.last_transaction_lt),
-                hash: Buffer.from(account.last_transaction_hash, 'base64')
-            } : null;
-            let storage: {
-                type: 'uninit';
-            } | {
-                type: 'active';
-                code: Maybe<Buffer>;
-                data: Maybe<Buffer>;
-            } | {
-                type: 'frozen';
-                stateHash: Buffer;
-            };
+            let last =
+                account.last_transaction_lt && account.last_transaction_hash
+                    ? {
+                          lt: BigInt(account.last_transaction_lt),
+                          hash: Buffer.from(account.last_transaction_hash, 'base64'),
+                      }
+                    : null;
+            let storage:
+                | {
+                      type: 'uninit';
+                  }
+                | {
+                      type: 'active';
+                      code: Maybe<Buffer>;
+                      data: Maybe<Buffer>;
+                  }
+                | {
+                      type: 'frozen';
+                      stateHash: Buffer;
+                  };
             if (account.status === 'active') {
                 storage = {
                     type: 'active',
@@ -638,18 +653,17 @@ function createProvider(client: TonClient3, address: Address, init: StateInit | 
             let response = await client.postRunGetMethod({
                 address: address.toRawString(),
                 method: name,
-                stack: serializeStack(args)
+                stack: serializeStack(args),
             });
-            return {stack: parseStack(response.stack)};
+            return { stack: parseStack(response.stack) };
         },
         async external(message) {
-
             //
             // Resolve init
             //
 
             let neededInit: StateInit | null = null;
-            if (init && !await client.isContractDeployed(address)) {
+            if (init && !(await client.isContractDeployed(address))) {
                 neededInit = init;
             }
 
@@ -660,19 +674,15 @@ function createProvider(client: TonClient3, address: Address, init: StateInit | 
             const ext = external({
                 to: address,
                 init: neededInit,
-                body: message
-            })
-            let boc = beginCell()
-                .store(storeMessage(ext))
-                .endCell()
-                .toBoc();
+                body: message,
+            });
+            let boc = beginCell().store(storeMessage(ext)).endCell().toBoc();
             await client.sendMessageFromString(boc.toString('base64'));
         },
         async internal(via, message) {
-
             // Resolve init
             let neededInit: StateInit | null = null;
-            if (init && (!await client.isContractDeployed(address))) {
+            if (init && !(await client.isContractDeployed(address))) {
                 neededInit = init;
             }
 
@@ -705,25 +715,41 @@ function createProvider(client: TonClient3, address: Address, init: StateInit | 
                 bounce,
                 sendMode: message.sendMode,
                 init: neededInit,
-                body
+                body,
             });
         },
         open<T extends Contract>(contract: T): OpenedContract<T> {
-            return openContract<T>(contract, (args) => createProvider(client, args.address, args.init ?? null));
+            return openContract<T>(contract, (args) =>
+                createProvider(client, args.address, args.init ?? null),
+            );
         },
-        async getTransactions(address: Address, lt: bigint, hash: Buffer, limit?: number): Promise<Transaction[]> {
-            const response = await client.getTransactions({account: [address.toRawString()], start_lt: lt.toString(), end_lt: lt.toString(), hash: hash.toString('base64'), limit, sort: 'asc'});
-            const messages: string[] = []
+        async getTransactions(
+            address: Address,
+            lt: bigint,
+            hash: Buffer,
+            limit?: number,
+        ): Promise<Transaction[]> {
+            const response = await client.getTransactions({
+                account: [address.toRawString()],
+                start_lt: lt.toString(),
+                end_lt: lt.toString(),
+                hash: hash.toString('base64'),
+                limit,
+                sort: 'asc',
+            });
+            const messages: string[] = [];
             for (let transaction of response.transactions) {
                 if (transaction.in_msg?.message_content?.body !== undefined) {
                     messages.push(transaction.in_msg.message_content.body);
                 }
             }
-            return messages.map(message => {
-                return loadTransaction(Cell.fromBoc(Buffer.from(message, 'base64'))[0].beginParse())
-            })
-        }
-    }
+            return messages.map((message) => {
+                return loadTransaction(
+                    Cell.fromBoc(Buffer.from(message, 'base64'))[0].beginParse(),
+                );
+            });
+        },
+    };
 }
 
 function serializeStack(src: TupleItem[]): GetMethodRequestStack[] {
@@ -732,20 +758,20 @@ function serializeStack(src: TupleItem[]): GetMethodRequestStack[] {
         if (s.type === 'int') {
             stack.push({
                 type: 'num',
-                value: s.value.toString()
+                value: s.value.toString(),
             });
         } else if (s.type === 'cell' || s.type === 'builder') {
             stack.push({
                 type: 'cell',
-                value: s.cell.toBoc().toString('base64')
+                value: s.cell.toBoc().toString('base64'),
             });
         } else if (s.type === 'slice') {
             stack.push({
                 type: 'slice',
-                value: s.cell.toBoc().toString('base64')
+                value: s.cell.toBoc().toString('base64'),
             });
         } else {
-            throw Error('Unsupported stack item type: ' + s.type)
+            throw Error('Unsupported stack item type: ' + s.type);
         }
     }
     return stack;
@@ -780,31 +806,31 @@ function parseStackEntry(x: any): any {
 
 function parseStackItem(s: GetMethodResponseStack): TupleItem {
     if (s.value === null) {
-        return {type: 'null'};
+        return { type: 'null' };
     }
     // type: 'cell' | 'slice' | 'num' | 'list' | 'tuple' | 'unsupported_type'
     if (s.type === 'num') {
         let val = s.value as string;
         if (val.startsWith('-')) {
-            return {type: 'int', value: -BigInt(val.slice(1))};
+            return { type: 'int', value: -BigInt(val.slice(1)) };
         } else {
-            return {type: 'int', value: BigInt(val)};
+            return { type: 'int', value: BigInt(val) };
         }
     }
     if (s.type === 'cell') {
-        return {type: 'cell', cell: Cell.fromBoc(Buffer.from(s.value as string, 'base64'))[0]};
+        return { type: 'cell', cell: Cell.fromBoc(Buffer.from(s.value as string, 'base64'))[0] };
     }
     if (s.type === 'slice') {
-        return {type: 'slice', cell: Cell.fromBoc(Buffer.from(s.value as string, 'base64'))[0]};
+        return { type: 'slice', cell: Cell.fromBoc(Buffer.from(s.value as string, 'base64'))[0] };
     }
     if (s.type === 'tuple' || s.type === 'list') {
-        const elements = (s.value as unknown[])
+        const elements = s.value as unknown[];
         if (elements.length === 0) {
-            return {type: 'null'};
+            return { type: 'null' };
         }
-        return {type: 'tuple', items: elements.map(parseStackEntry)};
+        return { type: 'tuple', items: elements.map(parseStackEntry) };
     }
-    throw Error('Unsupported stack item type: ' + s.type)
+    throw Error('Unsupported stack item type: ' + s.type);
 }
 
 export function parseStack(src: GetMethodResponseStack[]) {
@@ -815,4 +841,4 @@ export function parseStack(src: GetMethodResponseStack[]) {
     return new TupleReader(stack);
 }
 
-export default TonClient3
+export default TonClient3;

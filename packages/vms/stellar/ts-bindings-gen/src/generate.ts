@@ -2,10 +2,6 @@
 
 import { execFileSync } from 'child_process';
 import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const DEFAULT_RUST_TOOLCHAIN = '1.90.0';
 
@@ -38,12 +34,15 @@ const requestedRustToolchain = parseOptionValue('--rust-toolchain');
 const rustToolchain = requestedRustToolchain ?? DEFAULT_RUST_TOOLCHAIN;
 
 // Compute relative path from CWD to this package's Cargo.toml
-const cargoManifest = path.relative(process.cwd(), path.resolve(__dirname, '..', 'Cargo.toml'));
+const cargoManifest = path.relative(
+    process.cwd(),
+    path.resolve(import.meta.dirname, '..', 'Cargo.toml'),
+);
 
 const script = `cargo run --manifest-path ${cargoManifest} -- --config ${configPath}`;
 
 try {
-    const lzTool = path.resolve(__dirname, '..', 'node_modules', '.bin', 'lz-tool');
+    const lzTool = path.resolve(import.meta.dirname, '..', 'node_modules', '.bin', 'lz-tool');
     execFileSync(
         lzTool,
         ['--env', `RUSTUP_TOOLCHAIN=${rustToolchain}`, '--script', script, 'stellar'],

@@ -1,11 +1,8 @@
 /* Made by @Gusarich and @Miandic */
 
-import {
-    beginCell,
-    Builder,
-    MessageRelaxed,
-    storeMessageRelaxed,
-} from '@ton/core';
+import type { Builder, MessageRelaxed } from '@ton/core';
+import { beginCell, storeMessageRelaxed } from '@ton/core';
+
 import { MultisigOrder } from './MultisigOrder';
 
 export class MultisigOrderBuilder {
@@ -25,9 +22,7 @@ export class MultisigOrderBuilder {
         }
         this.updateQueryId();
         this.messages.storeUint(mode, 8);
-        this.messages.storeRef(
-            beginCell().store(storeMessageRelaxed(message)).endCell()
-        );
+        this.messages.storeRef(beginCell().store(storeMessageRelaxed(message)).endCell());
     }
 
     public clearMessages() {
@@ -40,7 +35,7 @@ export class MultisigOrderBuilder {
                 .storeUint(this.walletId, 32)
                 .storeUint(this.queryId, 64)
                 .storeBuilder(this.messages)
-                .endCell()
+                .endCell(),
         );
     }
 

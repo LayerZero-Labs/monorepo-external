@@ -41,6 +41,10 @@ export const stellarAddressParser: (
             if (address === undefined) return undefined as any;
             return normalizedToValidStellarAddress(address);
         },
+        normalizedToDisplayString: (address) => {
+            if (address === undefined) return undefined as any;
+            return normalizedToValidStellarAddress(address);
+        },
         nativeToNormalized: (nativeAddress) => {
             if (nativeAddress === undefined) return undefined as any;
             const address = getAddress(nativeAddress);

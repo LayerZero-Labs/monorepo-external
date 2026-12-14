@@ -42,6 +42,13 @@ export const tonAddressParser: (
             if (address === undefined) return undefined as any;
             return addressParser(chainName).normalizedToNative(address).nativeAddress;
         },
+        normalizedToDisplayString: (address, options) => {
+            if (address === undefined) return undefined as any;
+            const numericalValue = addressParser.normalizedToBigInt(address);
+            return bigintToAddress(numericalValue).toString({
+                testOnly: options?.networkEnvironment === 'testnet',
+            });
+        },
         nativeToNormalized: (nativeAddress) => {
             if (nativeAddress === undefined) return undefined as any;
             const address = getAddress(nativeAddress);

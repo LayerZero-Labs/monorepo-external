@@ -5,6 +5,7 @@ export * from './feePayer';
 export * from './gasPricing';
 export * from './programs';
 export * from './provider';
+export * from './readers';
 export * from './serialization';
 export * from './transaction';
 export * from './txSucceeded';

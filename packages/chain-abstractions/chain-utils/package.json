@@ -30,6 +30,7 @@
         "@layerzerolabs/layerzero-definitions": "workspace:*",
         "@layerzerolabs/static-chain-info": "workspace:*",
         "@layerzerolabs/typescript-utils": "workspace:*",
+        "@noble/hashes": "catalog:",
         "@ton/core": "catalog:",
         "bs58": "catalog:"
     },

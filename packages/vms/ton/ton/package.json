@@ -23,6 +23,7 @@
     ],
     "scripts": {
         "build": "tsup",
+        "lint": "eslint . --max-warnings 0 || (eslint . --fix --max-warnings 0 && false)",
         "test": "vitest --run --pass-with-no-tests --typecheck"
     },
     "dependencies": {

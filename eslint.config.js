@@ -7,6 +7,12 @@ export default [
         ignores: ['**/*.figma.ts'],
     },
     {
+        files: ['.github/scripts/**'],
+        rules: {
+            'turbo/no-undeclared-env-vars': 'off',
+        },
+    },
+    {
         files: [
             'tools/truesight/src/**/*.{ts,tsx}',
             // The legacy truesight is a Create React App tool whose components are
@@ -31,8 +37,5 @@ export default [
                 React: 'readonly',
             },
         },
-    },
-    {
-        ignores: ['packages/vms/ton/ton/src/**'],
     },
 ];

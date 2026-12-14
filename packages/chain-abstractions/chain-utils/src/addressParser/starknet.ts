@@ -1,6 +1,7 @@
 import type { HexString } from '@layerzerolabs/common-chain-model';
-import { bigIntToHex, isHexString } from '@layerzerolabs/common-encoding-utils';
+import { bigIntToHex, hexZeroPad, isHexString } from '@layerzerolabs/common-encoding-utils';
 import type { ChainsByEncoding } from '@layerzerolabs/layerzero-definitions';
+import { StaticChainConfigs } from '@layerzerolabs/static-chain-info';
 
 import { hexAddressParser } from './hex';
 import { addressParser } from './index';
@@ -35,6 +36,11 @@ export const starknetAddressParser = (
         normalizedToNativeString: (address) => {
             if (address === undefined) return undefined as any;
             return address;
+        },
+        normalizedToDisplayString: (address) => {
+            if (address === undefined) return undefined as any;
+            const nativeByteLength = StaticChainConfigs.getAddressSizeInBytes(chainName);
+            return hexZeroPad(address as unknown as HexString, nativeByteLength);
         },
     };
 };

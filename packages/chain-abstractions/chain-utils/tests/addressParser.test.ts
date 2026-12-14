@@ -535,6 +535,8 @@ describe('addressParser - sentinelFromLabel', () => {
 
     it.each([
         ChainName.ETHEREUM,
+        ChainName.TRON,
+        ChainName.TRONDEV,
         ChainName.APTOS,
         ChainName.SOLANA,
         ChainName.STARKNET,
@@ -580,6 +582,160 @@ describe('addressParser - sentinelFromLabel', () => {
                     LEADING_ZERO_LABEL_ERROR,
                 );
             }
+        },
+    );
+});
+
+describe('addressParser - Tron chains', () => {
+    const TRON_BASE58 = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+    const TRON_HEX = '0xa614f803b6fd780986a42c78ec9c7f77e6ded13c';
+    const TRON_HEX_41 = '41a614f803b6fd780986a42c78ec9c7f77e6ded13c';
+    const TRON_ZERO_BASE58 = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
+    const TRON_ZERO_HEX = '0x0000000000000000000000000000000000000000';
+
+    describe.each([ChainName.TRON, ChainName.TRONDEV] as const)('%s', (chainName) => {
+        const parser = addressParser(chainName);
+
+        it.each([
+            ['0x hex', TRON_HEX as `0x${string}`],
+            ['mixed-case 0x hex', '0xA614F803b6fd780986a42c78ec9c7f77e6ded13C' as `0x${string}`],
+            [
+                'zero-padded 32-byte 0x hex',
+                `0x000000000000000000000000${TRON_HEX.slice(2)}` as `0x${string}`,
+            ],
+        ])('validates and parses %s as native hex', (_, input) => {
+            expect(parser.validateNative(input)).toBe(true);
+            expect(parser.parseNative(input)).toBe(normalizeHex(TRON_HEX));
+            expect(parser.nativeToNormalized(input)).toBe(normalizeHex(TRON_HEX));
+            expect(parser.nativeToBytes(input)).toEqual(hexToBytes(TRON_HEX));
+        });
+
+        it.each([
+            ['base58check', TRON_BASE58],
+            ['41-prefixed hex', TRON_HEX_41],
+        ])('parses %s while validateNative remains HexString-only', (_, input) => {
+            expect(parser.validateNative(input)).toBe(false);
+            expect(parser.parseNative(input)).toBe(normalizeHex(TRON_HEX));
+            expect(parser.nativeToNormalized(input as `0x${string}`)).toBe(normalizeHex(TRON_HEX));
+            expect(parser.nativeToBytes(input as `0x${string}`)).toEqual(hexToBytes(TRON_HEX));
+        });
+
+        it('formats normalized addresses as 20-byte 0x hex for native and Base58Check for display', () => {
+            const normalized = normalizeHex(TRON_HEX);
+            expect(parser.normalizedToNativeString(normalized)).toBe(TRON_HEX);
+            expect(parser.normalizedToNative(normalized)).toEqual({
+                nativeAddress: TRON_HEX,
+                chainName,
+            });
+            expect(parser.normalizedToDisplayString(normalized)).toBe(TRON_BASE58);
+            expect(parser.parseNative(parser.normalizedToDisplayString(normalized))).toBe(
+                normalized,
+            );
+        });
+
+        it('formats the zero address as 20-byte 0x hex for native and T9y... for display', () => {
+            expect(parser.normalizedToNativeString(NORMALIZED_HEX_ZERO)).toBe(TRON_ZERO_HEX);
+            expect(parser.normalizedToDisplayString(NORMALIZED_HEX_ZERO)).toBe(TRON_ZERO_BASE58);
+            expect(parser.parseNative(TRON_ZERO_BASE58)).toBe(NORMALIZED_HEX_ZERO);
+            expect(parser.parseNative('0x0')).toBe(NORMALIZED_HEX_ZERO);
+            expect(parser.nativeToBytes(TRON_ZERO_BASE58 as `0x${string}`)).toEqual(
+                new Uint8Array(20),
+            );
+            expect(parser.nativeToBytes('0x1')).toEqual(hexToBytes(hexZeroPad('0x1', 20)));
+        });
+
+        it.each([
+            ['bad checksum', `${TRON_BASE58.slice(0, -1)}u`],
+            ['wrong version byte (0x42)', 'TpSyGx2w2bR9GdrDrYtrYwbvSPhwSmg7ER'],
+            ['invalid base58 character', `${TRON_BASE58.slice(0, 3)}0${TRON_BASE58.slice(4)}`],
+            ['too short base58', TRON_BASE58.slice(0, -1)],
+            ['Solana base58 address', '76y77prsiCMvXMjuoZ5VRrhG5qYBrUMYTE5WgHqgjEn6'],
+            ['41-prefixed hex too short', `41${'ab'.repeat(19)}`],
+            ['41-prefixed hex too long', `41${'ab'.repeat(21)}`],
+            ['over-20-byte hex', `0x${'ab'.repeat(32)}`],
+            ['bare hex without 0x or 41 prefix', TRON_HEX.slice(2)],
+            ['empty 0x prefix', '0x'],
+            ['empty string', ''],
+            ['undefined', undefined],
+        ])('rejects invalid input: %s', (_, invalid) => {
+            expect(parser.validateNative(invalid)).toBe(false);
+            expect(() => parser.parseNative(invalid)).toThrow(/Cannot convert/);
+        });
+
+        it('returns undefined for undefined optional inputs', () => {
+            expect(parser.normalizedToNative(undefined)).toBeUndefined();
+            expect(parser.normalizedToNativeString(undefined)).toBeUndefined();
+            expect(parser.normalizedToDisplayString(undefined)).toBeUndefined();
+            expect(parser.nativeToNormalized(undefined)).toBeUndefined();
+            expect(parser.nativeToBytes(undefined)).toBeUndefined();
+        });
+    });
+});
+
+describe('addressParser - normalizedToDisplayString on non-Tron chains', () => {
+    it.each([ChainName.ETHEREUM, ChainName.SEPOLIA, ChainName.HEDERA, ChainName.IOTA] as const)(
+        'returns EIP-55 checksummed 20-byte hex for %s',
+        (chainName) => {
+            const parser = addressParser(chainName);
+            const usdc = normalizeHex('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
+            expect(parser.normalizedToDisplayString(usdc)).toBe(
+                '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+            );
+            expect(parser.normalizedToDisplayString(NORMALIZED_HEX_ZERO)).toBe(
+                '0x0000000000000000000000000000000000000000',
+            );
+            expect(parser.normalizedToDisplayString(undefined)).toBeUndefined();
+        },
+    );
+
+    it.each([ChainName.APTOS, ChainName.MOVEMENT, ChainName.SUI, ChainName.IOTAL1] as const)(
+        'returns lowercase 32-byte padded hex for %s',
+        (chainName) => {
+            const parser = addressParser(chainName);
+            const normalized = sentinelNormalizedFromLabel(chainName, 'ab');
+            expect(parser.normalizedToDisplayString(normalized)).toBe(
+                parser.normalizedToNativeString(normalized),
+            );
+            expect(parser.normalizedToDisplayString(normalized)).toMatch(/^0x[0-9a-f]{64}$/);
+            expect(parser.normalizedToDisplayString(undefined)).toBeUndefined();
+        },
+    );
+
+    it('returns EQ… by default/mainnet and kQ… for testnet on TON', () => {
+        const parser = addressParser(ChainName.TON);
+        const mainnetFriendly = 'EQDtFpEwcFAEcRe5mLVh2N6C0x-_hJEM7W61_JLnSF74p4q2';
+        const testnetFriendly = 'kQDtFpEwcFAEcRe5mLVh2N6C0x-_hJEM7W61_JLnSF74pzE8';
+        const normalized = parser.parseNative(mainnetFriendly);
+
+        expect(parser.normalizedToDisplayString(normalized)).toBe(mainnetFriendly);
+        expect(
+            parser.normalizedToDisplayString(normalized, { networkEnvironment: 'mainnet' }),
+        ).toBe(mainnetFriendly);
+        expect(
+            parser.normalizedToDisplayString(normalized, { networkEnvironment: 'testnet' }),
+        ).toBe(testnetFriendly);
+        expect(parser.parseNative(testnetFriendly)).toBe(normalized);
+        expect(parser.normalizedToDisplayString(undefined)).toBeUndefined();
+    });
+
+    it('returns 32-byte zero-padded hex for Starknet', () => {
+        const parser = addressParser(ChainName.STARKNET);
+        const normalized = normalizeHex('0x1a2b');
+        const display = parser.normalizedToDisplayString(normalized);
+        expect(display).toBe(hexZeroPad('0x1a2b', 32));
+        expect(parser.parseNative(display)).toBe(normalized);
+        expect(parser.normalizedToDisplayString(undefined)).toBeUndefined();
+    });
+
+    it.each([ChainName.SOLANA, ChainName.INITIA, ChainName.STELLAR, ChainName.CANTON] as const)(
+        'matches normalizedToNativeString for %s',
+        (chainName) => {
+            const parser = addressParser(chainName);
+            const normalized = sentinelNormalizedFromLabel(chainName, 'c0');
+            expect(parser.normalizedToDisplayString(normalized)).toBe(
+                parser.normalizedToNativeString(normalized),
+            );
+            expect(parser.normalizedToDisplayString(undefined)).toBeUndefined();
         },
     );
 });

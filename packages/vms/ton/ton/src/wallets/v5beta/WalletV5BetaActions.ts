@@ -1,38 +1,35 @@
-import {
-    beginCell,
-    Builder,
-    loadOutList,
-    OutActionSendMsg,
-    Slice,
-    storeOutList
-} from '@ton/core';
-import {
-    isOutActionExtended,
+import type { Builder, OutActionSendMsg, Slice } from '@ton/core';
+import { beginCell, loadOutList, storeOutList } from '@ton/core';
+
+import type {
     OutActionAddExtension,
     OutActionExtended,
     OutActionRemoveExtension,
-    OutActionSetIsPublicKeyEnabled
-} from "./WalletV5OutActions";
+    OutActionSetIsPublicKeyEnabled,
+} from './WalletV5OutActions';
+import { isOutActionExtended } from './WalletV5OutActions';
 
 const outActionSetIsPublicKeyEnabledTag = 0x20cbb95a;
 function storeOutActionSetIsPublicKeyEnabled(action: OutActionSetIsPublicKeyEnabled) {
     return (builder: Builder) => {
-        builder.storeUint(outActionSetIsPublicKeyEnabledTag, 32).storeUint(action.isEnabled ? 1 : 0, 1)
-    }
+        builder
+            .storeUint(outActionSetIsPublicKeyEnabledTag, 32)
+            .storeUint(action.isEnabled ? 1 : 0, 1);
+    };
 }
 
 const outActionAddExtensionTag = 0x1c40db9f;
 function storeOutActionAddExtension(action: OutActionAddExtension) {
     return (builder: Builder) => {
-        builder.storeUint(outActionAddExtensionTag, 32).storeAddress(action.address)
-    }
+        builder.storeUint(outActionAddExtensionTag, 32).storeAddress(action.address);
+    };
 }
 
 const outActionRemoveExtensionTag = 0x5eaef4a4;
 function storeOutActionRemoveExtension(action: OutActionRemoveExtension) {
     return (builder: Builder) => {
-        builder.storeUint(outActionRemoveExtensionTag, 32).storeAddress(action.address)
-    }
+        builder.storeUint(outActionRemoveExtensionTag, 32).storeAddress(action.address);
+    };
 }
 
 export function storeOutActionExtendedV5Beta(action: OutActionExtended) {
@@ -55,18 +52,18 @@ export function loadOutActionV5BetaExtended(slice: Slice): OutActionExtended {
         case outActionSetIsPublicKeyEnabledTag:
             return {
                 type: 'setIsPublicKeyEnabled',
-                isEnabled: !!slice.loadUint(1)
-            }
+                isEnabled: !!slice.loadUint(1),
+            };
         case outActionAddExtensionTag:
             return {
                 type: 'addExtension',
-                address: slice.loadAddress()
-            }
+                address: slice.loadAddress(),
+            };
         case outActionRemoveExtensionTag:
             return {
                 type: 'removeExtension',
-                address: slice.loadAddress()
-            }
+                address: slice.loadAddress(),
+            };
         default:
             throw new Error(`Unknown extended out action tag 0x${tag.toString(16)}`);
     }
@@ -77,21 +74,26 @@ export function storeOutListExtendedV5Beta(actions: (OutActionExtended | OutActi
 
     if (!action || !isOutActionExtended(action)) {
         if (actions.some(isOutActionExtended)) {
-            throw new Error("Can't serialize actions list: all extended actions must be placed before out actions");
+            throw new Error(
+                "Can't serialize actions list: all extended actions must be placed before out actions",
+            );
         }
 
         return (builder: Builder) => {
-            builder
-                .storeUint(0, 1)
-                .storeRef(beginCell().store(storeOutList(actions as OutActionSendMsg[])).endCell())
-        }
+            builder.storeUint(0, 1).storeRef(
+                beginCell()
+                    .store(storeOutList(actions as OutActionSendMsg[]))
+                    .endCell(),
+            );
+        };
     }
 
     return (builder: Builder) => {
-        builder.storeUint(1, 1)
+        builder
+            .storeUint(1, 1)
             .store(storeOutActionExtendedV5Beta(action))
-            .storeRef(beginCell().store(storeOutListExtendedV5Beta(rest)).endCell())
-    }
+            .storeRef(beginCell().store(storeOutListExtendedV5Beta(rest)).endCell());
+    };
 }
 
 export function loadOutListExtendedV5Beta(slice: Slice): (OutActionExtended | OutActionSendMsg)[] {
@@ -104,9 +106,11 @@ export function loadOutListExtendedV5Beta(slice: Slice): (OutActionExtended | Ou
         slice = slice.loadRef().beginParse();
     }
 
-    const commonAction  = loadOutList(slice.loadRef().beginParse());
-    if (commonAction.some(i => i.type === 'setCode')) {
-        throw new Error("Can't deserialize actions list: only sendMsg actions are allowed for wallet v5");
+    const commonAction = loadOutList(slice.loadRef().beginParse());
+    if (commonAction.some((i) => i.type === 'setCode')) {
+        throw new Error(
+            "Can't deserialize actions list: only sendMsg actions are allowed for wallet v5",
+        );
     }
 
     return actions.concat(commonAction as OutActionSendMsg[]);

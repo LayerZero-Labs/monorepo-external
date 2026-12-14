@@ -6,29 +6,32 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { HttpApi } from "./api/HttpApi";
-import { AxiosAdapter } from 'axios';
+import type {
+    Contract,
+    ContractProvider,
+    ContractState,
+    Message,
+    OpenedContract,
+    StateInit,
+    Transaction,
+    TupleItem,
+} from '@ton/core';
 import {
     Address,
     beginCell,
     Cell,
     comment,
-    Contract,
-    ContractProvider,
-    ContractState,
     external,
     loadTransaction,
-    Message,
     openContract,
     storeMessage,
     toNano,
-    Transaction,
-    TupleItem,
     TupleReader,
-    StateInit,
-    OpenedContract
 } from '@ton/core';
-import { Maybe } from "../utils/maybe";
+import type { AxiosAdapter } from 'axios';
+
+import type { Maybe } from '../utils/maybe';
+import { HttpApi } from './api/HttpApi';
 
 export type TonClientParameters = {
     /**
@@ -51,9 +54,9 @@ export type TonClientParameters = {
      */
     httpAdapter?: AxiosAdapter;
 
-    headers?: Record<string, string>
-    params?: Record<string, string>
-}
+    headers?: Record<string, string>;
+    params?: Record<string, string>;
+};
 
 export class TonClient {
     readonly parameters: TonClientParameters;
@@ -62,7 +65,7 @@ export class TonClient {
 
     constructor(parameters: TonClientParameters) {
         this.parameters = {
-            endpoint: parameters.endpoint
+            endpoint: parameters.endpoint,
         };
         this.api = new HttpApi(this.parameters.endpoint, {
             timeout: parameters.timeout,
@@ -89,7 +92,11 @@ export class TonClient {
      * @param params optional parameters
      * @returns stack and gas_used field
      */
-    async runMethod(address: Address, name: string, stack: TupleItem[] = []): Promise<{ gas_used: number, stack: TupleReader }> {
+    async runMethod(
+        address: Address,
+        name: string,
+        stack: TupleItem[] = [],
+    ): Promise<{ gas_used: number; stack: TupleReader }> {
         let res = await this.api.callGetMethod(address, name, stack);
         if (res.exit_code !== 0) {
             throw Error('Unable to execute get method. Got exit_code: ' + res.exit_code);
@@ -105,7 +112,11 @@ export class TonClient {
      * @returns stack and gas_used field
      * @deprecated use runMethod instead
      */
-    async callGetMethod(address: Address, name: string, stack: TupleItem[] = []): Promise<{ gas_used: number, stack: TupleReader }> {
+    async callGetMethod(
+        address: Address,
+        name: string,
+        stack: TupleItem[] = [],
+    ): Promise<{ gas_used: number; stack: TupleReader }> {
         return this.runMethod(address, name, stack);
     }
 
@@ -115,8 +126,12 @@ export class TonClient {
      * @param name name of method
      * @param params optional parameters
      * @returns stack and gas_used field
-    */
-    async runMethodWithError(address: Address, name: string, params: any[] = []): Promise<{ gas_used: number, stack: TupleReader, exit_code: number }> {
+     */
+    async runMethodWithError(
+        address: Address,
+        name: string,
+        params: any[] = [],
+    ): Promise<{ gas_used: number; stack: TupleReader; exit_code: number }> {
         let res = await this.api.callGetMethod(address, name, params);
         return { gas_used: res.gas_used, stack: parseStack(res.stack), exit_code: res.exit_code };
     }
@@ -129,7 +144,11 @@ export class TonClient {
      * @returns stack and gas_used field
      * @deprecated use runMethodWithError instead
      */
-    async callGetMethodWithError(address: Address, name: string, stack: TupleItem[] = []): Promise<{ gas_used: number, stack: TupleReader }> {
+    async callGetMethodWithError(
+        address: Address,
+        name: string,
+        stack: TupleItem[] = [],
+    ): Promise<{ gas_used: number; stack: TupleReader }> {
         return this.runMethodWithError(address, name, stack);
     }
 
@@ -137,7 +156,17 @@ export class TonClient {
      * Get transactions
      * @param address address
      */
-    async getTransactions(address: Address, opts: { limit: number, lt?: string, hash?: string, to_lt?: string, inclusive?: boolean, archival?: boolean }) {
+    async getTransactions(
+        address: Address,
+        opts: {
+            limit: number;
+            lt?: string;
+            hash?: string;
+            to_lt?: string;
+            inclusive?: boolean;
+            archival?: boolean;
+        },
+    ) {
         // Fetch transactions
         let tx = await this.api.getTransactions(address, opts);
         let res: Transaction[] = [];
@@ -197,8 +226,8 @@ export class TonClient {
             workchain: r.init.workchain,
             shard: r.last.shard,
             initSeqno: r.init.seqno,
-            latestSeqno: r.last.seqno
-        }
+            latestSeqno: r.last.seqno,
+        };
     }
 
     /**
@@ -210,7 +239,7 @@ export class TonClient {
         return r.map((m) => ({
             workchain: m.workchain,
             shard: m.shard,
-            seqno: m.seqno
+            seqno: m.seqno,
         }));
     }
 
@@ -228,8 +257,8 @@ export class TonClient {
         return tx.transactions.map((v) => ({
             account: Address.parseRaw(v.account),
             lt: v.lt,
-            hash: v.hash
-        }))
+            hash: v.hash,
+        }));
     }
 
     /**
@@ -237,10 +266,7 @@ export class TonClient {
      * @param src source message
      */
     async sendMessage(src: Message) {
-        const boc = beginCell()
-            .store(storeMessage(src))
-            .endCell()
-            .toBoc();
+        const boc = beginCell().store(storeMessage(src)).endCell().toBoc();
         await this.api.sendBoc(boc);
     }
 
@@ -257,13 +283,21 @@ export class TonClient {
      * @param address target address
      * @returns
      */
-    async estimateExternalMessageFee(address: Address, args: {
-        body: Cell,
-        initCode: Cell | null,
-        initData: Cell | null,
-        ignoreSignature: boolean
-    }) {
-        return await this.api.estimateFee(address, { body: args.body, initCode: args.initCode, initData: args.initData, ignoreSignature: args.ignoreSignature });
+    async estimateExternalMessageFee(
+        address: Address,
+        args: {
+            body: Cell;
+            initCode: Cell | null;
+            initData: Cell | null;
+            ignoreSignature: boolean;
+        },
+    ) {
+        return await this.api.estimateFee(address, {
+            body: args.body,
+            initCode: args.initCode,
+            initData: args.initData,
+            ignoreSignature: args.ignoreSignature,
+        });
     }
 
     /**
@@ -272,17 +306,17 @@ export class TonClient {
      * @param src message body
      */
     async sendExternalMessage(contract: Contract, src: Cell) {
-        if (await this.isContractDeployed(contract.address) || !contract.init) {
+        if ((await this.isContractDeployed(contract.address)) || !contract.init) {
             const message = external({
                 to: contract.address,
-                body: src
+                body: src,
             });
             await this.sendMessage(message);
         } else {
             const message = external({
                 to: contract.address,
                 init: contract.init,
-                body: src
+                body: src,
             });
             await this.sendMessage(message);
         }
@@ -310,16 +344,19 @@ export class TonClient {
             state,
             code: info.code !== '' ? Buffer.from(info.code, 'base64') : null,
             data: info.data !== '' ? Buffer.from(info.data, 'base64') : null,
-            lastTransaction: info.last_transaction_id.lt !== '0' ? {
-                lt: info.last_transaction_id.lt,
-                hash: info.last_transaction_id.hash,
-            } : null,
+            lastTransaction:
+                info.last_transaction_id.lt !== '0'
+                    ? {
+                          lt: info.last_transaction_id.lt,
+                          hash: info.last_transaction_id.hash,
+                      }
+                    : null,
             blockId: {
                 workchain: info.block_id.workchain,
                 shard: info.block_id.shard,
-                seqno: info.block_id.seqno
+                seqno: info.block_id.seqno,
             },
-            timestampt: info.sync_utime
+            timestampt: info.sync_utime,
         };
     }
 
@@ -345,7 +382,7 @@ export class TonClient {
 
 function parseStackEntry(x: any): any {
     const typeName = x['@type'];
-    switch(typeName) {
+    switch (typeName) {
         case 'tvm.list':
         case 'tvm.tuple':
             return x.elements.map(parseStackEntry);
@@ -393,7 +430,7 @@ function parseStackItem(s: any): TupleItem {
 
         return { type: 'tuple', items: s[1].elements.map(parseStackEntry) };
     } else {
-        throw Error('Unsupported stack item type: ' + s[0])
+        throw Error('Unsupported stack item type: ' + s[0]);
     }
 }
 
@@ -407,22 +444,34 @@ function parseStack(src: any[]) {
     return new TupleReader(stack);
 }
 
-function createProvider(client: TonClient, address: Address, init: StateInit | null): ContractProvider {
+function createProvider(
+    client: TonClient,
+    address: Address,
+    init: StateInit | null,
+): ContractProvider {
     return {
         async getState(): Promise<ContractState> {
             let state = await client.getContractState(address);
             let balance = state.balance;
-            let last = state.lastTransaction ? { lt: BigInt(state.lastTransaction.lt), hash: Buffer.from(state.lastTransaction.hash, 'base64') } : null;
-            let storage: {
-                type: 'uninit';
-            } | {
-                type: 'active';
-                code: Maybe<Buffer>;
-                data: Maybe<Buffer>;
-            } | {
-                type: 'frozen';
-                stateHash: Buffer;
-            };
+            let last = state.lastTransaction
+                ? {
+                      lt: BigInt(state.lastTransaction.lt),
+                      hash: Buffer.from(state.lastTransaction.hash, 'base64'),
+                  }
+                : null;
+            let storage:
+                | {
+                      type: 'uninit';
+                  }
+                | {
+                      type: 'active';
+                      code: Maybe<Buffer>;
+                      data: Maybe<Buffer>;
+                  }
+                | {
+                      type: 'frozen';
+                      stateHash: Buffer;
+                  };
             if (state.state === 'active') {
                 storage = {
                     type: 'active',
@@ -456,13 +505,12 @@ function createProvider(client: TonClient, address: Address, init: StateInit | n
             return { stack: method.stack };
         },
         async external(message) {
-
             //
             // Resolve init
             //
 
             let neededInit: StateInit | null = null;
-            if (init && !await client.isContractDeployed(address)) {
+            if (init && !(await client.isContractDeployed(address))) {
                 neededInit = init;
             }
 
@@ -473,19 +521,15 @@ function createProvider(client: TonClient, address: Address, init: StateInit | n
             const ext = external({
                 to: address,
                 init: neededInit,
-                body: message
-            })
-            let boc = beginCell()
-                .store(storeMessage(ext))
-                .endCell()
-                .toBoc();
+                body: message,
+            });
+            let boc = beginCell().store(storeMessage(ext)).endCell().toBoc();
             await client.sendFile(boc);
         },
         async internal(via, message) {
-
             // Resolve init
             let neededInit: StateInit | null = null;
-            if (init && (!await client.isContractDeployed(address))) {
+            if (init && !(await client.isContractDeployed(address))) {
                 neededInit = init;
             }
 
@@ -518,14 +562,26 @@ function createProvider(client: TonClient, address: Address, init: StateInit | n
                 bounce,
                 sendMode: message.sendMode,
                 init: neededInit,
-                body
+                body,
             });
         },
         open<T extends Contract>(contract: T): OpenedContract<T> {
-            return openContract<T>(contract, (args) => createProvider(client, args.address, args.init ?? null));
+            return openContract<T>(contract, (args) =>
+                createProvider(client, args.address, args.init ?? null),
+            );
         },
-        getTransactions(address: Address, lt: bigint, hash: Buffer, limit?: number): Promise<Transaction[]> {
-            return client.getTransactions(address, { limit: limit ?? 100, lt: lt.toString(), hash: hash.toString('base64'), inclusive: true });
-        }
-    }
+        getTransactions(
+            address: Address,
+            lt: bigint,
+            hash: Buffer,
+            limit?: number,
+        ): Promise<Transaction[]> {
+            return client.getTransactions(address, {
+                limit: limit ?? 100,
+                lt: lt.toString(),
+                hash: hash.toString('base64'),
+                inclusive: true,
+            });
+        },
+    };
 }

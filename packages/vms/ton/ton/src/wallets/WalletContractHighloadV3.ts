@@ -1,1 +1,1 @@
-export * from './highload/v3'
+export * from './highload/v3';

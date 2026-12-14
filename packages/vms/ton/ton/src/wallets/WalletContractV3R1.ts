@@ -6,14 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Address, beginCell, Cell, Contract, contractAddress, ContractProvider, internal, MessageRelaxed, Sender, SendMode } from "@ton/core";
-import { Maybe } from "../utils/maybe";
-import { createWalletTransferV3 } from "./signing/createWalletTransfer";
-import { WalletV3SendArgsSignable, WalletV3SendArgsSigned } from "./WalletContractV3Types";
+import type { Address, Contract, ContractProvider, MessageRelaxed, Sender } from '@ton/core';
+import { beginCell, Cell, contractAddress, internal, SendMode } from '@ton/core';
+
+import type { Maybe } from '../utils/maybe';
+import { createWalletTransferV3 } from './signing/createWalletTransfer';
+import type { WalletV3SendArgsSignable, WalletV3SendArgsSigned } from './WalletContractV3Types';
 
 export class WalletContractV3R1 implements Contract {
-
-    static create(args: { workchain: number, publicKey: Buffer, walletId?: Maybe<number> }) {
+    static create(args: { workchain: number; publicKey: Buffer; walletId?: Maybe<number> }) {
         return new WalletContractV3R1(args.workchain, args.publicKey, args.walletId);
     }
 
@@ -21,10 +22,9 @@ export class WalletContractV3R1 implements Contract {
     readonly publicKey: Buffer;
     readonly address: Address;
     readonly walletId: number;
-    readonly init: { data: Cell, code: Cell };
+    readonly init: { data: Cell; code: Cell };
 
     private constructor(workchain: number, publicKey: Buffer, walletId?: Maybe<number>) {
-
         // Resolve parameters
         this.workchain = workchain;
         this.publicKey = publicKey;
@@ -35,7 +35,12 @@ export class WalletContractV3R1 implements Contract {
         }
 
         // Build initial code and data
-        let code = Cell.fromBoc(Buffer.from('te6cckEBAQEAYgAAwP8AIN0gggFMl7qXMO1E0NcLH+Ck8mCDCNcYINMf0x/TH/gjE7vyY+1E0NMf0x/T/9FRMrryoVFEuvKiBPkBVBBV+RDyo/gAkyDXSpbTB9QC+wDo0QGkyMsfyx/L/8ntVD++buA=', 'base64'))[0];
+        let code = Cell.fromBoc(
+            Buffer.from(
+                'te6cckEBAQEAYgAAwP8AIN0gggFMl7qXMO1E0NcLH+Ck8mCDCNcYINMf0x/TH/gjE7vyY+1E0NMf0x/T/9FRMrryoVFEuvKiBPkBVBBV+RDyo/gAkyDXSpbTB9QC+wDo0QGkyMsfyx/L/8ntVD++buA=',
+                'base64',
+            ),
+        )[0];
         let data = beginCell()
             .storeUint(0, 32) // Seqno
             .storeUint(this.walletId, 32)
@@ -76,17 +81,19 @@ export class WalletContractV3R1 implements Contract {
     /**
      * Sign and send transfer
      */
-    async sendTransfer(provider: ContractProvider, args: {
-        seqno: number,
-        secretKey: Buffer,
-        messages: MessageRelaxed[],
-        sendMode?: Maybe<SendMode>,
-        timeout?: Maybe<number>
-    }) {
+    async sendTransfer(
+        provider: ContractProvider,
+        args: {
+            seqno: number;
+            secretKey: Buffer;
+            messages: MessageRelaxed[];
+            sendMode?: Maybe<SendMode>;
+            timeout?: Maybe<number>;
+        },
+    ) {
         let transfer = this.createTransfer(args);
         await this.send(provider, transfer);
     }
-
 
     /**
      * Create transfer
@@ -95,7 +102,7 @@ export class WalletContractV3R1 implements Contract {
         return createWalletTransferV3<T>({
             ...args,
             sendMode: args.sendMode ?? SendMode.PAY_GAS_SEPARATELY,
-            walletId: this.walletId
+            walletId: this.walletId,
         });
     }
 
@@ -110,16 +117,18 @@ export class WalletContractV3R1 implements Contract {
                     seqno,
                     secretKey,
                     sendMode: args.sendMode,
-                    messages: [internal({
-                        to: args.to,
-                        value: args.value,
-                        init: args.init,
-                        body: args.body,
-                        bounce: args.bounce
-                    })]
+                    messages: [
+                        internal({
+                            to: args.to,
+                            value: args.value,
+                            init: args.init,
+                            body: args.body,
+                            bounce: args.bounce,
+                        }),
+                    ],
                 });
                 await this.send(provider, transfer);
-            }
+            },
         };
     }
 }

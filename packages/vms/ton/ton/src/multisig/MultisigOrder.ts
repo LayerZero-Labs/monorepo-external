@@ -1,8 +1,10 @@
 /* Made by @Gusarich and @Miandic */
 
+import type { Cell } from '@ton/core';
+import { beginCell } from '@ton/core';
 import { sign, signVerify } from '@ton/crypto';
-import { beginCell, Cell } from '@ton/core';
-import { MultisigWallet } from './MultisigWallet';
+
+import type { MultisigWallet } from './MultisigWallet';
 
 export class MultisigOrder {
     public readonly payload: Cell;
@@ -40,19 +42,9 @@ export class MultisigOrder {
         return new MultisigOrder(payload);
     }
 
-    public addSignature(
-        ownerId: number,
-        signature: Buffer,
-        multisig: MultisigWallet
-    ) {
+    public addSignature(ownerId: number, signature: Buffer, multisig: MultisigWallet) {
         const signingHash = this.payload.hash();
-        if (
-            !signVerify(
-                signingHash,
-                signature,
-                multisig.owners.get(ownerId)!.slice(0, -1)
-            )
-        ) {
+        if (!signVerify(signingHash, signature, multisig.owners.get(ownerId)!.slice(0, -1))) {
             throw Error('invalid signature');
         }
         this.signatures[ownerId] = signature;
@@ -83,7 +75,7 @@ export class MultisigOrder {
                         .storeBuffer(signature)
                         .storeUint(parseInt(ownerId), 8)
                         .storeBuilder(b)
-                        .endCell()
+                        .endCell(),
                 );
         }
 

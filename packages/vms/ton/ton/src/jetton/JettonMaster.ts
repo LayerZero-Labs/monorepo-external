@@ -1,15 +1,15 @@
 /**
- * Copyright (c) Whales Corp. 
+ * Copyright (c) Whales Corp.
  * All Rights Reserved.
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Address, beginCell, Contract, ContractProvider } from "@ton/core";
+import type { Address, Contract, ContractProvider } from '@ton/core';
+import { beginCell } from '@ton/core';
 
 export class JettonMaster implements Contract {
-
     static create(address: Address) {
         return new JettonMaster(address);
     }
@@ -21,7 +21,9 @@ export class JettonMaster implements Contract {
     }
 
     async getWalletAddress(provider: ContractProvider, owner: Address) {
-        let res = await provider.get('get_wallet_address', [{ type: 'slice', cell: beginCell().storeAddress(owner).endCell() }]);
+        let res = await provider.get('get_wallet_address', [
+            { type: 'slice', cell: beginCell().storeAddress(owner).endCell() },
+        ]);
         return res.stack.readAddress();
     }
 
@@ -37,7 +39,7 @@ export class JettonMaster implements Contract {
             mintable,
             adminAddress,
             content,
-            walletCode
+            walletCode,
         };
     }
 }

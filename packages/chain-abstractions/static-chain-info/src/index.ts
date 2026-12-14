@@ -1,3 +1,4 @@
+import { NonRetryableError } from '@layerzerolabs/common-error-utils';
 import { ChainName, chainNameSchema, Environment } from '@layerzerolabs/layerzero-definitions';
 import { EndpointVersion, UlnVersion } from '@layerzerolabs/layerzero-definitions';
 import type { Chain, EndpointId, Stage } from '@layerzerolabs/lz-definitions';
@@ -86,18 +87,62 @@ export const getChainNamesForEndpoint = (
     });
 };
 
+const DORMANT_PEER_EID_BUFFER = 100;
+
+export const getPeerProbeEidRange = (
+    environment: Environment,
+    version: EndpointVersion,
+): { fromEid: number; toEid: number } | null => {
+    const eids = getChainNamesForEndpoint(environment, version).map((name) =>
+        getEndpointId(name, environment, version),
+    );
+    if (eids.length === 0) return null;
+    return {
+        fromEid: Math.min(...eids),
+        toEid: Math.max(...eids) + DORMANT_PEER_EID_BUFFER,
+    };
+};
+
+export const getPeerProbeEidsInChunks = (
+    environment: Environment,
+    batchSize: number,
+): { from: number; to: number }[] => {
+    if (!Number.isSafeInteger(batchSize) || batchSize <= 0) {
+        throw new NonRetryableError(
+            `getPeerProbeEidsInChunks: batchSize must be a positive integer, got ${batchSize}`,
+        );
+    }
+    const chunkRanges: { from: number; to: number }[] = [];
+    for (const endpointVersion of [EndpointVersion.V1, EndpointVersion.V2]) {
+        const range = getPeerProbeEidRange(environment, endpointVersion);
+        if (range == null) continue;
+        const { fromEid, toEid } = range;
+        for (let from = fromEid; from <= toEid; from += batchSize) {
+            chunkRanges.push({ from, to: Math.min(from + batchSize - 1, toEid) });
+        }
+    }
+    if (chunkRanges.length === 0) {
+        throw new NonRetryableError(
+            `getPeerProbeEidsInChunks: no EIDs reachable from environment ${environment}`,
+        );
+    }
+    return chunkRanges;
+};
+
 export const getEnvironmentFromEndpointId = (endpointId: EndpointId): Environment => {
     return endpointIdToStage(endpointId) as unknown as Environment;
 };
 
 export const getVId = (chainName: ChainName, environment: Environment): string => {
-    // By convention the vid is the endpointV1 endpoint id.
-    // Chains deployed only on V2 have no V1 endpoint id, so derive it from the V2 one.
-    if (StaticChainConfigs.chainsDeployedOnlyOnV2.includes(chainName)) {
-        const eid = getEndpointId(chainName, environment, EndpointVersion.V2);
-        return (parseInt(eid.toString()) % 30000).toString();
+    // The vid is the V2 endpoint id % 30000, the key the V2 PriceFeed reads (PriceFeed.sol `_dstEid % 30_000`).
+    // A chain with no V2 endpoint id keeps its V1 endpoint id.
+    let eid: EndpointId;
+    try {
+        eid = getEndpointId(chainName, environment, EndpointVersion.V2);
+    } catch {
+        return getEndpointId(chainName, environment, EndpointVersion.V1).toString();
     }
-    return getEndpointId(chainName, environment, EndpointVersion.V1).toString();
+    return (parseInt(eid.toString()) % 30000).toString();
 };
 
 export class StaticChainConfigs {

@@ -4,6 +4,7 @@
     "private": false,
     "description": "Generates TypeScript bindings from Stellar Soroban contract WASM files",
     "license": "MIT",
+    "type": "module",
     "bin": {
         "stellar-ts-bindings-gen": "src/generate.ts"
     },

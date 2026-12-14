@@ -74,17 +74,46 @@ export const parallelProcessToSuccess = async <T>(
  * Wraps a promise with a timeout. If the promise doesn't resolve within the specified time,
  * it either throws an error or returns undefined based on the throwOnTimeout parameter.
  */
-export const withTimeout = async <T, const ThrowOnTimeout extends boolean = true>(
+export const withTimeout: {
+    <T>(
+        promise: Promise<T>,
+        timeoutMs: number,
+        options?: true | { throwOnTimeout?: true; label?: string },
+    ): Promise<T>;
+    <T>(
+        promise: Promise<T>,
+        timeoutMs: number,
+        options: false | { throwOnTimeout: false; label?: string },
+    ): Promise<T | undefined>;
+    <T, const ThrowOnTimeout extends boolean = true>(
+        promise: Promise<T>,
+        timeoutMs: number,
+        optionsOrThrow?: ThrowOnTimeout | { throwOnTimeout?: ThrowOnTimeout; label?: string },
+    ): Promise<ThrowOnTimeout extends true ? T : T | undefined>;
+} = async <T, const ThrowOnTimeout extends boolean = true>(
     promise: Promise<T>,
     timeoutMs: number,
-    throwOnTimeout: ThrowOnTimeout = true as any,
+    optionsOrThrow:
+        | ThrowOnTimeout
+        | { throwOnTimeout?: ThrowOnTimeout; label?: string } = true as any,
 ): Promise<ThrowOnTimeout extends true ? T : T | undefined> => {
     if (timeoutMs < 0) throw new Error(`cannot have negative timeout value: ${timeoutMs}`);
-    const errorMsg = `Operation timed out after ${timeoutMs}ms`;
-    const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(errorMsg)), timeoutMs),
-    );
-    const timedPromise = Promise.race([promise, timeoutPromise]);
+    const throwOnTimeout =
+        typeof optionsOrThrow === 'object' && optionsOrThrow !== null
+            ? (optionsOrThrow.throwOnTimeout ?? true)
+            : optionsOrThrow;
+    const label =
+        typeof optionsOrThrow === 'object' && optionsOrThrow !== null
+            ? (optionsOrThrow.label ?? 'Operation')
+            : 'Operation';
+    const errorMsg = `${label} timed out after ${timeoutMs}ms`;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(errorMsg)), timeoutMs);
+    });
+    const timedPromise = Promise.race([promise, timeoutPromise]).finally(() => {
+        if (timer !== undefined) clearTimeout(timer);
+    });
     try {
         return await timedPromise;
     } catch (err: any) {

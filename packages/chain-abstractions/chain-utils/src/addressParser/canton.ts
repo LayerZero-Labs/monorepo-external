@@ -234,6 +234,10 @@ export const cantonAddressParser = (
             if (address === undefined) return undefined as any;
             return reconstructCantonAddress(String(address)) as unknown as CantonString;
         },
+        normalizedToDisplayString: (address) => {
+            if (address === undefined) return undefined as any;
+            return reconstructCantonAddress(String(address));
+        },
         nativeToNormalized: (nativeAddress) => {
             if (nativeAddress === undefined) return undefined as any;
             return normalizeCantonAddress(nativeAddress as string);

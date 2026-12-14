@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     ActivityNotAvailableError,
     AssertionError,
+    isTransientRpcError,
     NonRetryableError,
     NotFoundError,
     SerializableError,
@@ -106,5 +107,39 @@ describe('SerializableError', () => {
             'Error',
         ]);
         expect(ActivityNotAvailableError.inStackOf(wrapped)).toBe(wrapped);
+    });
+});
+
+describe('isTransientRpcError', () => {
+    it('classifies retryable HTTP statuses, error codes, and nested AggregateError/cause errors', () => {
+        expect(isTransientRpcError(Object.assign(new Error('rate limited'), { status: 429 }))).toBe(
+            true,
+        );
+        expect(
+            isTransientRpcError(
+                Object.assign(new Error('bad gateway'), { response: { status: 502 } }),
+            ),
+        ).toBe(true);
+        expect(isTransientRpcError(Object.assign(new Error('reset'), { code: 'ECONNRESET' }))).toBe(
+            true,
+        );
+        expect(isTransientRpcError(Object.assign(new Error('limit'), { code: -32005 }))).toBe(true);
+        expect(
+            isTransientRpcError(
+                new AggregateError([
+                    new Error('Contract not found'),
+                    Object.assign(new Error('timed out'), { name: 'TimeoutError' }),
+                ]),
+            ),
+        ).toBe(true);
+    });
+
+    it('short-circuits deterministic 4xx HTTP errors even when the message mentions a retryable number', () => {
+        expect(
+            isTransientRpcError(
+                Object.assign(new Error('Resource not found at 50412'), { status: 404 }),
+            ),
+        ).toBe(false);
+        expect(isTransientRpcError(new Error('execution reverted'))).toBe(false);
     });
 });

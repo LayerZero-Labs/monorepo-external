@@ -22,6 +22,7 @@
         "test": "vitest --run --pass-with-no-tests --typecheck"
     },
     "dependencies": {
+        "@layerzerolabs/common-error-utils": "workspace:*",
         "@layerzerolabs/layerzero-definitions": "workspace:*",
         "@layerzerolabs/lz-definitions": "workspace:*"
     },

@@ -90,21 +90,25 @@ const isNodeErrorReportedAsRevert = (error: ContractFunctionRevertedError): bool
     return message !== undefined && !REVERT_REASON_PATTERN.test(message);
 };
 
-export const isRevertOrNoData = (error: unknown): boolean => {
-    const seen = new Set<Error>();
-    let current = error;
-    while (current instanceof Error && !seen.has(current)) {
-        if (
-            REVERT_OR_NO_DATA_ERRORS.some((errorClass) => current instanceof errorClass) &&
-            !(
-                current instanceof ContractFunctionRevertedError &&
-                isNodeErrorReportedAsRevert(current)
-            )
-        ) {
+const isRevertOrNoDataInternal = (error: unknown, seen: Set<unknown>): boolean => {
+    if (error === null || typeof error !== 'object' || seen.has(error)) {
+        return false;
+    }
+    seen.add(error);
+    if (
+        REVERT_OR_NO_DATA_ERRORS.some((errorClass) => error instanceof errorClass) &&
+        !(error instanceof ContractFunctionRevertedError && isNodeErrorReportedAsRevert(error))
+    ) {
+        return true;
+    }
+    const record = error as { cause?: unknown; errors?: unknown };
+    if (Array.isArray(record.errors)) {
+        if (record.errors.some((nested) => isRevertOrNoDataInternal(nested, seen))) {
             return true;
         }
-        seen.add(current);
-        current = current.cause;
     }
-    return false;
+    return isRevertOrNoDataInternal(record.cause, seen);
 };
+
+export const isRevertOrNoData = (error: unknown): boolean =>
+    isRevertOrNoDataInternal(error, new Set());

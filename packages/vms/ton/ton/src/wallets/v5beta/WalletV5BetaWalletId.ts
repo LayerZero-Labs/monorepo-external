@@ -1,10 +1,5 @@
-import {
-    BitReader,
-    BitString,
-    Builder,
-    Slice
-} from '@ton/core';
-
+import type { Builder } from '@ton/core';
+import { BitReader, BitString, Slice } from '@ton/core';
 
 export interface WalletIdV5Beta {
     readonly walletVersion: 'v5';
@@ -20,17 +15,19 @@ export interface WalletIdV5Beta {
 }
 
 const walletV5BetaVersionsSerialisation: Record<WalletIdV5Beta['walletVersion'], number> = {
-    v5: 0
+    v5: 0,
 };
 export function loadWalletIdV5Beta(value: bigint | Buffer | Slice): WalletIdV5Beta {
     const bitReader = new BitReader(
         new BitString(
-            typeof value === 'bigint' ?
-                Buffer.from(value.toString(16), 'hex') :
-                value instanceof Slice ? value.loadBuffer(10) : value,
+            typeof value === 'bigint'
+                ? Buffer.from(value.toString(16), 'hex')
+                : value instanceof Slice
+                  ? value.loadBuffer(10)
+                  : value,
             0,
-            80
-        )
+            80,
+        ),
     );
     const networkGlobalId = bitReader.loadInt(32);
     const workchain = bitReader.loadInt(8);
@@ -38,16 +35,14 @@ export function loadWalletIdV5Beta(value: bigint | Buffer | Slice): WalletIdV5Be
     const subwalletNumber = bitReader.loadUint(32);
 
     const walletVersion = Object.entries(walletV5BetaVersionsSerialisation).find(
-        ([_, value]) => value === walletVersionRaw
+        ([_, value]) => value === walletVersionRaw,
     )?.[0] as WalletIdV5Beta['walletVersion'] | undefined;
 
     if (walletVersion === undefined) {
-        throw new Error(
-            `Can't deserialize walletId: unknown wallet version ${walletVersionRaw}`
-        );
+        throw new Error(`Can't deserialize walletId: unknown wallet version ${walletVersionRaw}`);
     }
 
-    return { networkGlobalId, workchain, walletVersion, subwalletNumber }
+    return { networkGlobalId, workchain, walletVersion, subwalletNumber };
 }
 
 export function storeWalletIdV5Beta(walletId: WalletIdV5Beta) {
@@ -56,5 +51,5 @@ export function storeWalletIdV5Beta(walletId: WalletIdV5Beta) {
         builder.storeInt(walletId.workchain, 8);
         builder.storeUint(walletV5BetaVersionsSerialisation[walletId.walletVersion], 8);
         builder.storeUint(walletId.subwalletNumber, 32);
-    }
+    };
 }
