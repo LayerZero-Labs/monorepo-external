@@ -39,9 +39,7 @@
     },
     "dependencies": {
         "@layerzerolabs/common-encoding-utils": "workspace:*",
-        "@layerzerolabs/lz-corekit-solana": "catalog:",
         "@layerzerolabs/lz-definitions": "workspace:*",
-        "@layerzerolabs/lz-serdes": "catalog:",
         "@layerzerolabs/lz-v2-protocol-solana-v3": "workspace:*",
         "@layerzerolabs/protocol-codecs-v2": "workspace:*",
         "@metaplex-foundation/mpl-toolbox": "catalog:",
@@ -73,7 +71,9 @@
         "@noble/secp256k1": "catalog:",
         "@types/bn.js": "catalog:",
         "axios": "catalog:",
+        "bip39": "catalog:",
         "codama": "catalog:",
+        "ed25519-hd-key": "catalog:",
         "tsup": "catalog:",
         "vitest": "catalog:",
         "zx": "catalog:"

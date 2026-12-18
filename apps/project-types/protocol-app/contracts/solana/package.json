@@ -9,7 +9,7 @@
         "target/localnet/deploy"
     ],
     "scripts": {
-        "allow-read-write": "[ -z \"$CI\" ] || sudo chmod -R a+rwx ./target",
+        "allow-read-write": "[ -z \"$CI\" ] || sudo chown -R \"$(id -u):$(id -g)\" ./target",
         "build": "pnpm resolve-dependencies && pnpm exec lz-tool --anchor-version 0.29.0 --solana-version 1.17.31 anchor build && pnpm build:localnet && pnpm allow-read-write",
         "build:localnet": "if [ ! -d default-solana-keys ]; then echo 'default-solana-keys/ is missing: skipping the localnet build'; exit 0; fi; ids=$(node scripts/localnet-program-ids.mjs) && pnpm exec lz-tool --anchor-version 0.29.0 --solana-version 1.17.31 $ids --script 'CARGO_TARGET_DIR=$PWD/target/localnet cargo build-sbf' anchor",
         "build:localnet:native": "if [ ! -d default-solana-keys ]; then echo 'default-solana-keys/ is missing: skipping the localnet build'; exit 0; fi; ids=$(node scripts/localnet-program-ids.mjs) && pnpm exec lz-tool --docker-platform native --anchor-version 0.29.0 --solana-version 1.17.31 $ids --script 'CARGO_TARGET_DIR=$PWD/target/localnet cargo build-sbf' anchor",

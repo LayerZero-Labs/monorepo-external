@@ -1,4 +1,4 @@
-import { SolanaSigner } from '@layerzerolabs/lz-corekit-solana';
+import { KeypairSigner } from '@metaplex-foundation/umi';
 
 import { HashSigner, SignFunc } from '../../src/dvn';
 import { buildHashSignerFromSolanaSigner } from './util';
@@ -6,7 +6,7 @@ import { buildHashSignerFromSolanaSigner } from './util';
 export class DVNSigner implements SignFunc {
     private signers: HashSigner[];
 
-    constructor(signers: SolanaSigner[]) {
+    constructor(signers: KeypairSigner[]) {
         this.signers = signers.map((s) => buildHashSignerFromSolanaSigner(s));
     }
 

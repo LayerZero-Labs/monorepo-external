@@ -124,10 +124,14 @@ export const modifyInstructionsWithComputeBudgetInstructions = async (
     return [computeBudgetInstruction, ...nonBudgetInstructions];
 };
 
+const COMPUTE_UNIT_PRICE_PREMIUM_PERCENT = 20;
+const MIN_RECENT_COMPUTE_UNIT_PRICE = 1_000;
+const RECENT_COMPUTE_UNIT_PRICE_PERCENTILE = 60;
+
 // TODO: txGasPricePremium should come from a config.
 export const getComputeUnitPrice = async (
     provider: SolanaProvider,
-    txGasPricePremiumPercent: number = 20,
+    txGasPricePremiumPercent: number = COMPUTE_UNIT_PRICE_PREMIUM_PERCENT,
 ): Promise<number> => {
     const premium = txGasPricePremiumPercent + 100;
 
@@ -171,6 +175,44 @@ export const getComputeUnitPrice = async (
     const average =
         feeSamples.reduce((acc, sample) => acc + sample, 0n) / BigInt(feeSamples.length);
     return Math.max(Number((average * BigInt(premium) + 99n) / 100n), 1_000_000); // Ensure at least 1 lamport (1e6 microLamports)
+};
+
+const getWritableAccountsComputeUnitPrice = async (
+    provider: SolanaProvider,
+    writableAccounts: readonly PublicKey[],
+    txGasPricePremiumPercent: number = COMPUTE_UNIT_PRICE_PREMIUM_PERCENT,
+): Promise<number> => {
+    const fees = (
+        await provider.connection.getRecentPrioritizationFees({
+            lockedWritableAccounts: [...writableAccounts],
+        })
+    )
+        .map(({ prioritizationFee }) => prioritizationFee)
+        .sort((a, b) => a - b);
+    const percentile =
+        fees.length === 0
+            ? 0
+            : fees[Math.floor((RECENT_COMPUTE_UNIT_PRICE_PERCENTILE / 100) * (fees.length - 1))]!;
+    return Math.max(
+        Math.ceil((percentile * (100 + txGasPricePremiumPercent)) / 100),
+        MIN_RECENT_COMPUTE_UNIT_PRICE,
+    );
+};
+
+export const computeV1TransactionValues = async (
+    provider: SolanaProvider,
+    writableAccounts: readonly PublicKey[],
+): Promise<TransactionComputedValues> => {
+    const [blockHash, fee] = await Promise.all([
+        provider.connection.getLatestBlockhashAndContext('finalized'),
+        getWritableAccountsComputeUnitPrice(provider, writableAccounts),
+    ]);
+
+    return {
+        recentBlockHash: blockHash.value.blockhash,
+        lastValidBlockHeight: blockHash.value.lastValidBlockHeight,
+        priorityFee: fee,
+    };
 };
 
 export const computeTransactionValues = async (

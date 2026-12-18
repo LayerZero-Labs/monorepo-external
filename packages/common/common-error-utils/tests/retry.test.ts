@@ -53,4 +53,26 @@ describe('runWithRetryPolicy', () => {
 
         expect(failingFn).toHaveBeenCalledTimes(2);
     });
+
+    test('an attempt that settles leaves no timeout timer behind', async () => {
+        vi.useFakeTimers();
+        try {
+            await expect(
+                runWithRetryPolicy(async () => 'done', { startToCloseTimeout: '1 minute' }),
+            ).resolves.toBe('done');
+            expect(vi.getTimerCount()).toBe(0);
+
+            await expect(
+                runWithRetryPolicy(
+                    async () => {
+                        throw new Error('simulated failure');
+                    },
+                    { startToCloseTimeout: '1 minute', maximumAttempts: 1 },
+                ),
+            ).rejects.toThrow('simulated failure');
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });

@@ -67,8 +67,8 @@ describe('deriveEvmConstructorArgs', () => {
         expect(result!.encoded).toMatch(/^0x/);
         expect(result!.decoded._name).toBe('MyToken');
         expect(result!.decoded._symbol).toBe('MTK');
-        expect((result!.decoded._endpoint as string).toLowerCase()).toBe(TEST_ADDRESS_1);
-        expect((result!.decoded._delegate as string).toLowerCase()).toBe(TEST_ADDRESS_2);
+        expect(result!.decoded._endpoint).toBe(TEST_ADDRESS_1);
+        expect(result!.decoded._delegate).toBe(TEST_ADDRESS_2);
     });
 
     it('returns undefined for contracts with no constructor', () => {
@@ -177,8 +177,8 @@ describe('deriveZkSyncConstructorArgs', () => {
         expect(result!.encoded).toMatch(/^0x/);
         expect(result!.decoded._name).toBe('ZkToken');
         expect(result!.decoded._symbol).toBe('ZKT');
-        expect((result!.decoded._endpoint as string).toLowerCase()).toBe(TEST_ADDRESS_1);
-        expect((result!.decoded._delegate as string).toLowerCase()).toBe(TEST_ADDRESS_2);
+        expect(result!.decoded._endpoint).toBe(TEST_ADDRESS_1);
+        expect(result!.decoded._delegate).toBe(TEST_ADDRESS_2);
     });
 
     it('returns undefined for contracts with no constructor', () => {
@@ -216,8 +216,8 @@ describe('deriveZkSyncConstructorArgs', () => {
         expect(result).toBeDefined();
         expect(result!.decoded._name).toBe('ZkToken2');
         expect(result!.decoded._symbol).toBe('ZK2');
-        expect((result!.decoded._endpoint as string).toLowerCase()).toBe(TEST_ADDRESS_2);
-        expect((result!.decoded._delegate as string).toLowerCase()).toBe(TEST_ADDRESS_1);
+        expect(result!.decoded._endpoint).toBe(TEST_ADDRESS_2);
+        expect(result!.decoded._delegate).toBe(TEST_ADDRESS_1);
     });
 
     it('returns undefined when txData is undefined', () => {

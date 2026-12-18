@@ -87,24 +87,25 @@ export const constructGatedTransactionFromPointer = <
     };
 };
 
-export const getIdForGatedTransaction = (gtx: BaseGatedTransaction): GatedTransactionId => {
-    const serializedUniqueIdKeys = gtx.uniqueIdKeys
-        ? Object.entries(gtx.uniqueIdKeys)
-              .map(([k, v]) => `${k}:${v}`)
+const EVM_HEX_ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/;
+
+const serializeUniqueIdKeys = (
+    uniqueIdKeys: Record<string, string | number | boolean> | undefined,
+): string =>
+    uniqueIdKeys
+        ? Object.entries(uniqueIdKeys)
+              .map(([k, v]) => {
+                  const value =
+                      typeof v === 'string' && EVM_HEX_ADDRESS_REGEX.test(v) ? v.toLowerCase() : v;
+                  return `${k}:${value}`;
+              })
               .join('-')
         : '';
 
-    return `${gtx.name}-${gtx.chainName}-${serializedUniqueIdKeys}`;
-};
+export const getIdForGatedTransaction = (gtx: BaseGatedTransaction): GatedTransactionId =>
+    `${gtx.name}-${gtx.chainName}-${serializeUniqueIdKeys(gtx.uniqueIdKeys)}`;
 
 export const getBundleIdForGatedTransaction = (
     gtx: BaseGatedTransaction,
-): GatedTransactionBundleId => {
-    const serializedUniqueIdKeys = gtx.uniqueIdKeys
-        ? Object.entries(gtx.uniqueIdKeys)
-              .map(([k, v]) => `${k}:${v}`)
-              .join('-')
-        : '';
-
-    return `${gtx.bundleName}-${gtx.chainName}-${serializedUniqueIdKeys}`;
-};
+): GatedTransactionBundleId =>
+    `${gtx.bundleName}-${gtx.chainName}-${serializeUniqueIdKeys(gtx.uniqueIdKeys)}`;

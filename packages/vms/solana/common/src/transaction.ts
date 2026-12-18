@@ -52,6 +52,7 @@ export const solanaTransactionSchema = transactionSchema.extend({
         instructions: z.array(_serializedInstructionSchema).or(_partialWalletTransferInstruction),
     }),
     additionalSigners: z.array(z.string()).optional(),
+    transactionVersion: z.literal(1).optional(),
     shouldSimulate: z.boolean().optional(),
     replaceAllInjectedPubKeys: z.boolean().optional(),
     oneSigLamportsAllowance: decimalStringSchema.optional(),

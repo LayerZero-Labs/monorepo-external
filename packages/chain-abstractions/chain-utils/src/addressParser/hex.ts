@@ -1,7 +1,7 @@
 import { keccak_256 } from '@noble/hashes/sha3';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 
-import type { HexString } from '@layerzerolabs/common-chain-model';
+import type { HexString, NormalizedHexString } from '@layerzerolabs/common-chain-model';
 import { normalizeHex } from '@layerzerolabs/common-chain-model';
 import { hexToBytes, hexZeroPad, isHexString } from '@layerzerolabs/common-encoding-utils';
 import type { ChainsByEncoding } from '@layerzerolabs/layerzero-definitions';
@@ -26,6 +26,16 @@ const eip55Checksum = (hexAddress: HexString): HexString => {
 export const hexAddressParser = (
     chainName: ChainsByEncoding[HexString],
 ): AddressParser<ChainsByEncoding[HexString]> => {
+    const formatNativeHex = (address: NormalizedHexString): HexString => {
+        // we fetch here instead of storing by chain because some chains may not have this defined,
+        // so we should only throw on those chains if they try to use these methods that need the native byte length
+        const nativeByteLength = StaticChainConfigs.getAddressSizeInBytes(chainName);
+        const padded = hexZeroPad(address as unknown as HexString, nativeByteLength);
+        return getChainTypeForChainName(chainName) === ChainType.EVM
+            ? eip55Checksum(padded)
+            : padded;
+    };
+
     return {
         validateNative: (nativeAddress): nativeAddress is HexString => {
             if (nativeAddress === undefined) return false;
@@ -33,26 +43,18 @@ export const hexAddressParser = (
         },
         normalizedToNative: (address) => {
             if (address === undefined) return undefined as any;
-            // we fetch here instead of storing by chain because some chains may not have this defined,
-            // so we should only throw on those chains if they try to use these methods that need the native byte length
-            const nativeByteLength = StaticChainConfigs.getAddressSizeInBytes(chainName);
             return {
-                // we could have EIP-55 here, but omitted for now
-                nativeAddress: hexZeroPad(address as unknown as HexString, nativeByteLength),
+                nativeAddress: formatNativeHex(address),
                 chainName,
             };
         },
         normalizedToNativeString: (address) => {
             if (address === undefined) return undefined as any;
-            const nativeByteLength = StaticChainConfigs.getAddressSizeInBytes(chainName);
-            return hexZeroPad(address as unknown as HexString, nativeByteLength);
+            return formatNativeHex(address);
         },
         normalizedToDisplayString: (address) => {
             if (address === undefined) return undefined as any;
-            const native = addressParser(chainName).normalizedToNativeString(address);
-            return getChainTypeForChainName(chainName) === ChainType.EVM
-                ? eip55Checksum(native)
-                : native;
+            return addressParser(chainName).normalizedToNativeString(address);
         },
         nativeToNormalized: (nativeAddress) => {
             if (nativeAddress === undefined) return undefined as any;

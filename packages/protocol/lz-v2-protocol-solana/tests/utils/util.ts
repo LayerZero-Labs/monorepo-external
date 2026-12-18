@@ -1,7 +1,9 @@
 import {
     Commitment,
     createNoopSigner,
+    createSignerFromKeypair,
     generateSigner,
+    KeypairSigner,
     none,
     PublicKey,
     publicKey,
@@ -29,10 +31,11 @@ import {
     mintTo,
 } from '@solana/spl-token';
 import * as web3 from '@solana/web3.js';
+import * as bip39 from 'bip39';
+import { derivePath } from 'ed25519-hd-key';
 import { assert, expect } from 'vitest';
 
 import { hexToBytes } from '@layerzerolabs/common-encoding-utils';
-import { SolanaSigner } from '@layerzerolabs/lz-corekit-solana';
 import {
     addressToBytes32,
     calculatePacketGuid,
@@ -417,8 +420,8 @@ export async function generateMaxSigner(): Promise<Uint8Array[]> {
  * applications where only the raw public key coordinates (x and y)
  * are needed.
  *
- * @param signer - An object implementing the SolanaSigner interface,
- *                 which must contain the ECDSAPublicKey as a Uint8Array.
+ * @param signer - A KeypairSigner. The secp256k1 key is derived from
+ *                 the first 32 bytes of its ed25519 secret key.
  *
  * @returns A Uint8Array containing the 64-byte ECDSA public key,
  *          with the first byte removed. This result includes the x and
@@ -428,8 +431,8 @@ export async function generateMaxSigner(): Promise<Uint8Array[]> {
  * const publicKey64 = getECDSAPublicKeyWithoutPrefix(signer);
  * console.log(publicKey64.length); // Outputs: 64
  */
-export async function getECDSAPublicKeyWithoutPrefix(signer: SolanaSigner): Promise<Uint8Array> {
-    const { secretKey } = signer.native;
+export async function getECDSAPublicKeyWithoutPrefix(signer: KeypairSigner): Promise<Uint8Array> {
+    const { secretKey } = signer;
     const seed = secretKey.subarray(0, 32);
     const publicKey = await secp256k1.getPublicKey(seed);
     return publicKey.subarray(1);
@@ -438,26 +441,32 @@ export async function getECDSAPublicKeyWithoutPrefix(signer: SolanaSigner): Prom
 /**
  * Extracts the ECDSA private key (32-byte seed) from a Solana signer.
  *
- * @param signer - A SolanaSigner instance
+ * @param signer - A KeypairSigner instance
  * @returns The 32-byte private key seed used for ECDSA signing
  */
-export function getECDSAPrivateKey(signer: SolanaSigner): Uint8Array {
-    const { secretKey } = signer.native;
+export function getECDSAPrivateKey(signer: KeypairSigner): Uint8Array {
+    const { secretKey } = signer;
     return secretKey.subarray(0, 32);
 }
 
-export function generateMaxSolanaSigner(): SolanaSigner[] {
+export const getKeypairFromMnemonic = (mnemonic: string, path: string): KeypairSigner => {
+    const seed = bip39.mnemonicToSeedSync(mnemonic, '');
+    const privateKey = derivePath(path, seed.toString('hex')).key;
+    return createSignerFromKeypair({ eddsa }, eddsa.createKeypairFromSeed(privateKey));
+};
+
+export function generateMaxSolanaSigner(): KeypairSigner[] {
     const array = Array.from({ length: maxSignerNum }, () => 0);
     return array.map((_, index) => {
         const path = `m/44'/501'/0'/${index}'`;
-        return SolanaSigner.from(
+        return getKeypairFromMnemonic(
             'test test test test test test test test test test test junk',
             path,
         );
     });
 }
 
-export function buildHashSignerFromSolanaSigner(signer: SolanaSigner): HashSigner {
+export function buildHashSignerFromSolanaSigner(signer: KeypairSigner): HashSigner {
     const seed = getECDSAPrivateKey(signer);
     return {
         signHash: async (hash) => {

@@ -155,7 +155,7 @@
         },
         "test:integration:migrated": {
             "inputs": ["$TURBO_DEFAULT$", "!**/turbo-output.lock.json"],
-            "outputs": ["coverage/**"],
+            "outputs": [],
             "dependsOn": ["build"],
             "outputLogs": "new-only",
             "env": [

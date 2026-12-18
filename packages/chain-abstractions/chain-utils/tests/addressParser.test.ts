@@ -86,6 +86,18 @@ describe('addressParser - hex/EVM chains', () => {
         });
     });
 
+    it('formats EVM normalized addresses with EIP-55 checksum', () => {
+        const evmAddressParser = addressParser(ChainName.ETHEREUM);
+        const usdc = normalizeHex('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
+        expect(evmAddressParser.normalizedToNativeString(usdc)).toBe(
+            '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        );
+        expect(evmAddressParser.normalizedToNative(usdc)).toEqual({
+            nativeAddress: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+            chainName: ChainName.ETHEREUM,
+        });
+    });
+
     it('handles edge cases', () => {
         const evmAddressParser = addressParser(ChainName.ETHEREUM);
 
@@ -512,13 +524,13 @@ describe('addressParser - sentinelFromLabel', () => {
 
     it('tiles a 1-byte label across a 20-byte EVM address', () => {
         expect(sentinelNativeFromLabel(ChainName.ETHEREUM, SENTINEL_LABEL)).toBe(
-            tileHex(SENTINEL_LABEL, 40),
+            '0xC0C0c0c0C0C0c0c0c0C0c0C0C0C0C0C0C0C0c0c0',
         );
     });
 
     it('tiles a multi-byte label, truncating to the address width', () => {
         expect(sentinelNativeFromLabel(ChainName.ETHEREUM, SENTINEL_LABEL_WIDE)).toBe(
-            tileHex(SENTINEL_LABEL_WIDE, 40),
+            '0xC1dAC1daC1dAc1dAc1dac1Dac1Dac1Dac1dAC1Da',
         );
     });
 

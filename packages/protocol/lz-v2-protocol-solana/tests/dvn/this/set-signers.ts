@@ -2,8 +2,6 @@ import { toWeb3JsPublicKey } from '@metaplex-foundation/umi-web3js-adapters';
 import { assert } from 'vitest';
 import { it } from 'vitest';
 
-import { SolanaSigner } from '@layerzerolabs/lz-corekit-solana';
-
 import { DVNProgram, extractEventFromTransactionSignature } from '../../../src';
 import { accounts, DVN, DVN_PROGRAM_ID, events } from '../../../src/dvn';
 import {
@@ -15,6 +13,7 @@ import { SolanaTestValidator } from '../../setup';
 import {
     dvnPDA,
     getECDSAPublicKeyWithoutPrefix,
+    getKeypairFromMnemonic,
     HACKER,
     MAX_VERIFIER_SIGNERS,
     maxSignerNum,
@@ -31,7 +30,7 @@ export const testSuite = (validator: SolanaTestValidator): void => {
     const { umi, connection } = validator;
     const wallet = umi.payer;
     const dvnSDK = new DVN(DVN_PROGRAM_ID);
-    const newSigner = SolanaSigner.from(
+    const newSigner = getKeypairFromMnemonic(
         'test test test test test test test test test test test junk',
         "m/44'/501'/0'/15'",
     );

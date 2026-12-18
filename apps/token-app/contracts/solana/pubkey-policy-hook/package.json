@@ -17,7 +17,7 @@
         "!**/*-keypair.json"
     ],
     "scripts": {
-        "allow-read-write": "[ -z \"$CI\" ] || sudo chmod -R a+rwx ./target",
+        "allow-read-write": "[ -z \"$CI\" ] || sudo chown -R \"$(id -u):$(id -g)\" ./target",
         "build": "pnpm resolve-dependencies && pnpm exec lz-tool --script 'sh scripts/build.sh' anchor && pnpm build:check && pnpm allow-read-write",
         "build:check": "sh scripts/check-build-outputs.sh",
         "format": "pnpm exec lz-tool --script 'cargo +nightly-2025-06-01 fmt --all' anchor",

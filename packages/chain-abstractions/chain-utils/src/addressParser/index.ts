@@ -1,9 +1,15 @@
 import type { HexString, NormalizedHexString } from '@layerzerolabs/common-chain-model';
-import { ChainName, type NativeAddress } from '@layerzerolabs/layerzero-definitions';
+import {
+    ChainName,
+    ChainType,
+    getChainTypeForChainName,
+    type NativeAddress,
+} from '@layerzerolabs/layerzero-definitions';
 
 import { cantonAddressParser } from './canton';
 import { hexAddressParser } from './hex';
 import { initiaAddressParser } from './initia';
+import { moveAddressParser } from './move';
 import { base58AddressParser } from './solana';
 import { starknetAddressParser } from './starknet';
 import { stellarAddressParser } from './stellar';
@@ -20,6 +26,16 @@ export {
 } from './canton';
 export { hexAddressParser } from './hex';
 export { initiaAddressParser } from './initia';
+export {
+    decodeNormalizedMoveCoinType,
+    encodeMoveCoinType,
+    isMoveCoinType,
+    isNormalizedMoveCoinType,
+    moveAddressParser,
+    type MoveCoinType,
+    type ParsedMoveCoinType,
+    parseMoveCoinType,
+} from './move';
 export { base58AddressParser } from './solana';
 export { starknetAddressParser } from './starknet';
 export { stellarAddressParser } from './stellar';
@@ -56,6 +72,9 @@ export function addressParser<T extends ChainName>(chainName: T): AddressParser<
         return cantonAddressParser(chainName) as unknown as AddressParser<T>;
     if (chainName === ChainName.TRON || chainName === ChainName.TRONDEV)
         return tronAddressParser(chainName) as unknown as AddressParser<T>;
+    const chainType = getChainTypeForChainName(chainName);
+    if (chainType === ChainType.APTOSMOVE || chainType === ChainType.SUIMOVE)
+        return moveAddressParser(chainName) as unknown as AddressParser<T>;
     return hexAddressParser(chainName) as unknown as AddressParser<T>;
 }
 

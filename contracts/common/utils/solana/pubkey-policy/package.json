@@ -5,7 +5,7 @@
     "license": "MIT",
     "type": "module",
     "scripts": {
-        "allow-read-write": "[ -z \"$CI\" ] || sudo chmod -R a+rwx ./target",
+        "allow-read-write": "[ -z \"$CI\" ] || sudo chown -R \"$(id -u):$(id -g)\" ./target",
         "build": "pnpm resolve-dependencies && pnpm exec lz-tool --script 'sh scripts/build.sh' anchor && pnpm allow-read-write",
         "format": "pnpm exec lz-tool --script 'cargo +nightly-2025-06-01 fmt --all' anchor",
         "format:check": "pnpm exec lz-tool --script 'cargo +nightly-2025-06-01 fmt --all -- --check' anchor",

@@ -8,8 +8,8 @@
 
 import type { PublicKey, Signer, Umi, WrappedInstruction } from '@metaplex-foundation/umi';
 import { none, some } from '@metaplex-foundation/umi';
+import * as secp256k1 from '@noble/secp256k1';
 
-import { secp256k1 } from '@layerzerolabs/lz-foundation';
 import { UMI } from '@layerzerolabs/lz-solana-sdk-v2';
 
 import {
@@ -163,10 +163,8 @@ const initDvns = async (umi: Umi, admin: Signer, eids: Eids): Promise<void> => {
                 [
                     await dvn.initDVN(umi.rpc, admin, {
                         admins: [admin.publicKey],
-                        signers: await Promise.all(
-                            DVN_SIGNERS.map(async (s) =>
-                                secp256k1.getPublicKey(s).then((r) => r.subarray(1)),
-                            ),
+                        signers: DVN_SIGNERS.map((s) =>
+                            secp256k1.getPublicKey(s, false).subarray(1),
                         ),
                         msglibs: [uln.pda.messageLib()[0]],
                         quorum: 1,

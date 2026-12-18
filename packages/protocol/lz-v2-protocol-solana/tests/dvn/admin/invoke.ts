@@ -1,11 +1,10 @@
-import { Signer, WrappedInstruction } from '@metaplex-foundation/umi';
+import { KeypairSigner, Signer, WrappedInstruction } from '@metaplex-foundation/umi';
 import { it } from 'vitest';
-
-import { SolanaSigner } from '@layerzerolabs/lz-corekit-solana';
 
 import { DVN, DVN_PROGRAM_ID, errors } from '../../../src/dvn';
 import { SolanaTestValidator } from '../../setup';
 import {
+    getKeypairFromMnemonic,
     HACKER,
     onChainExpiration,
     revertIx,
@@ -25,7 +24,7 @@ export const testSuite = (validator: SolanaTestValidator): void => {
 
     async function setPause(
         pause: boolean,
-        signers: SolanaSigner[],
+        signers: KeypairSigner[],
         singer: Signer = wallet,
         expiration?: bigint,
     ): Promise<[WrappedInstruction, Buffer]> {
@@ -46,7 +45,7 @@ export const testSuite = (validator: SolanaTestValidator): void => {
 
     async function setQuorum(
         quorum: number,
-        signers: SolanaSigner[],
+        signers: KeypairSigner[],
         singer: Signer = wallet,
         expiration?: bigint,
     ): Promise<[WrappedInstruction, Buffer]> {
@@ -119,7 +118,7 @@ export const testSuite = (validator: SolanaTestValidator): void => {
                 [
                     (
                         await setPause(false, [
-                            SolanaSigner.from(
+                            getKeypairFromMnemonic(
                                 'test test test test test test test test test test test junk',
                                 "m/44'/501'/0'/20'",
                             ),

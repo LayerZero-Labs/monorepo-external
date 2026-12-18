@@ -342,7 +342,6 @@ const ensurePlatformTagImage = async ({
                 `⚠️  Failed to remove the platform tag ${platformTag}: ${removal.stderr.trim()}. Run: ${removeCommand}`,
             );
         }
-        await clearDockerPlatformProbeStamp(stampPath);
         throw error;
     }
 

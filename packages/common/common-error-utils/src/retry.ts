@@ -74,8 +74,11 @@ export const runWithRetryPolicy = <T = unknown>(
     return backOff(
         () =>
             new Promise((resolve, reject) => {
-                fn().then(resolve).catch(reject);
-                setTimeout(() => {
+                fn()
+                    .then(resolve)
+                    .catch(reject)
+                    .finally(() => clearTimeout(timer));
+                const timer = setTimeout(() => {
                     reject(new Error(`Execution timed out after ${perTryTimeout}ms`));
                 }, perTryTimeout);
             }),

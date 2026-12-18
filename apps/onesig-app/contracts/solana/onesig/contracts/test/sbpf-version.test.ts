@@ -49,20 +49,20 @@ const syntheticElfHeader = (flags: number): Uint8Array => {
 };
 
 describe('SBPF version of the deployable program', () => {
-    it('SBPF-1.S1: target/deploy/onesig_solana.so is an SBPF v3 ELF', () => {
+    it('target/deploy/onesig_solana.so is an SBPF v3 ELF', () => {
         const elf = readFileSync(DEPLOYED_PROGRAM_PATH);
 
         expect(readElfFlags(elf)).toBe(SBPF_V3_E_FLAGS);
         expect(() => assertSbpfV3(elf)).not.toThrow();
     });
 
-    it.each([0, 1, 2])('SBPF-1.S2: the check rejects an SBPF v%i header', (flags) => {
+    it.each([0, 1, 2])('the check rejects an SBPF v%i header', (flags) => {
         expect(() => assertSbpfV3(syntheticElfHeader(flags))).toThrow(
             `expected SBPF v3 (e_flags 3), found e_flags ${flags}`,
         );
     });
 
-    it('SBPF-1.S2: the check accepts a synthetic SBPF v3 header', () => {
+    it('the check accepts a synthetic SBPF v3 header', () => {
         expect(() => assertSbpfV3(syntheticElfHeader(SBPF_V3_E_FLAGS))).not.toThrow();
     });
 });

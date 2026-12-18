@@ -12,7 +12,7 @@
         "rustfmt.toml"
     ],
     "scripts": {
-        "allow-read-write": "[ -z \"$CI\" ] || sudo chmod -R a+rwx ./target",
+        "allow-read-write": "[ -z \"$CI\" ] || sudo chown -R \"$(id -u):$(id -g)\" ./target",
         "build": "pnpm build:lib && pnpm build:example && pnpm allow-read-write",
         "build:example": "pnpm exec lz-tool --script 'anchor build --no-idl --ignore-keys && mkdir -p target/idl && anchor idl build -p demo -o target/idl/demo.json' anchor",
         "build:example:native": "pnpm exec lz-tool --docker-platform native --script 'anchor build --no-idl --ignore-keys && mkdir -p target/idl && anchor idl build -p demo -o target/idl/demo.json' anchor",

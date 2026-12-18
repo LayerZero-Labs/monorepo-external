@@ -5,7 +5,6 @@ import { Keypair } from '@solana/web3.js';
 import { assert, it } from 'vitest';
 
 import { hexToBytes } from '@layerzerolabs/common-encoding-utils';
-import { Serializer } from '@layerzerolabs/lz-serdes';
 
 import { accounts, errors, Executor, EXECUTOR_PROGRAM_ID } from '../../src/executor';
 import { PermissionDeniedError } from '../../src/generated/worker_interface';
@@ -125,10 +124,7 @@ export const testSuite = (validator: SolanaTestValidator): void => {
     it('should failure with large option amount', async function () {
         const config = await accounts.fetchExecutorConfig(umi, executorConfigAccount);
         const nativeDropCap = parseInt(config.dstConfigs[0].nativeDropCap.toString());
-        const opb = new Serializer(false)
-            .serializeU128(1)
-            .serializeU128(nativeDropCap + 1)
-            .getBytes();
+        const opb = hexToBytes(solidityPack(['uint128', 'uint128'], [1, nativeDropCap + 1]));
 
         const ix = executorSDK.quoteExecutor({
             priceFeedProgram,
@@ -152,7 +148,7 @@ export const testSuite = (validator: SolanaTestValidator): void => {
 
     it('should failure with zero lz receive gas', async function () {
         // const opb = arrayify(solidityPack(['uint128', 'uint128'], [0, 0]))
-        const opb = new Serializer(false).serializeU128(0).serializeU128(0).getBytes();
+        const opb = hexToBytes(solidityPack(['uint128', 'uint128'], [0, 0]));
 
         const ix = executorSDK.quoteExecutor({
             priceFeedProgram,
@@ -176,11 +172,7 @@ export const testSuite = (validator: SolanaTestValidator): void => {
 
     it('should failure with zero lz compose gas', async function () {
         // const opb = arrayify(solidityPack(['uint16', 'uint128', 'uint128'], [0, 0, 0]))
-        const opb = new Serializer(false)
-            .serializeU16(0)
-            .serializeU128(0)
-            .serializeU128(0)
-            .getBytes();
+        const opb = hexToBytes(solidityPack(['uint16', 'uint128', 'uint128'], [0, 0, 0]));
         const ix = executorSDK.quoteExecutor({
             priceFeedProgram,
             msglib,
@@ -254,10 +246,12 @@ export const testSuite = (validator: SolanaTestValidator): void => {
                 },
                 {
                     optionType: 2,
-                    params: new Serializer(false)
-                        .serializeU128(nativeDropAmount)
-                        .serializeFixedBytes(Keypair.generate().publicKey.toBytes())
-                        .getBytes(),
+                    params: hexToBytes(
+                        solidityPack(
+                            ['uint128', 'bytes'],
+                            [nativeDropAmount, Keypair.generate().publicKey.toBytes()],
+                        ),
+                    ),
                 },
             ], // lz receive and native drop options
             [
@@ -267,18 +261,21 @@ export const testSuite = (validator: SolanaTestValidator): void => {
                 },
                 {
                     optionType: 2,
-                    params: new Serializer(false)
-                        .serializeU128(nativeDropAmount)
-                        .serializeFixedBytes(Keypair.generate().publicKey.toBytes())
-                        .getBytes(),
+                    params: hexToBytes(
+                        solidityPack(
+                            ['uint128', 'bytes'],
+                            [nativeDropAmount, Keypair.generate().publicKey.toBytes()],
+                        ),
+                    ),
                 },
                 {
                     optionType: 3,
-                    params: new Serializer(false)
-                        .serializeU16(0)
-                        .serializeU128(composeGas)
-                        .serializeU128(composeValue)
-                        .getBytes(),
+                    params: hexToBytes(
+                        solidityPack(
+                            ['uint16', 'uint128', 'uint128'],
+                            [0, composeGas, composeValue],
+                        ),
+                    ),
                 },
             ], // lz receive and native drop and lz compose options
             [
@@ -288,18 +285,21 @@ export const testSuite = (validator: SolanaTestValidator): void => {
                 },
                 {
                     optionType: 2,
-                    params: new Serializer(false)
-                        .serializeU128(nativeDropAmount)
-                        .serializeFixedBytes(Keypair.generate().publicKey.toBytes())
-                        .getBytes(),
+                    params: hexToBytes(
+                        solidityPack(
+                            ['uint128', 'bytes'],
+                            [nativeDropAmount, Keypair.generate().publicKey.toBytes()],
+                        ),
+                    ),
                 },
                 {
                     optionType: 3,
-                    params: new Serializer(false)
-                        .serializeU16(0)
-                        .serializeU128(composeGas)
-                        .serializeU128(composeValue)
-                        .getBytes(),
+                    params: hexToBytes(
+                        solidityPack(
+                            ['uint16', 'uint128', 'uint128'],
+                            [0, composeGas, composeValue],
+                        ),
+                    ),
                 },
                 {
                     optionType: 4,

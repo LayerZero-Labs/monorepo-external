@@ -12,7 +12,7 @@
         "rustfmt.toml"
     ],
     "scripts": {
-        "allow-read-write": "[ -z \"$CI\" ] || sudo chmod -R a+rwx ./target",
+        "allow-read-write": "[ -z \"$CI\" ] || sudo chown -R \"$(id -u):$(id -g)\" ./target",
         "build": "pnpm exec lz-tool --script 'cargo build --locked -p program-id' anchor && pnpm allow-read-write",
         "build:native": "pnpm exec lz-tool --docker-platform native --script 'cargo build --locked -p program-id' anchor && pnpm allow-read-write",
         "check": "pnpm exec lz-tool --script 'cargo check --workspace --locked' anchor",
